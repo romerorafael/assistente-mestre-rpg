@@ -1,6 +1,6 @@
 # Fatia 1: base e login
 
-Situação: **concluída em 2026-12-04**, aguardando o push e a primeira execução do CI no GitHub. O passo a passo de quem fez o quê está em [diario.md](diario.md).
+Situação: **concluída em 2026-12-04**, com o CI aprovado no GitHub na primeira execução. O passo a passo de quem fez o quê está em [diario.md](diario.md).
 
 ## Entregue
 
@@ -74,5 +74,5 @@ Medida em 2026-12-04 com Docker, PostgreSQL, API, `ng serve`, o app do Claude e 
 
 ## Pendente
 
-- Primeira execução do CI no GitHub, depois do push.
+- ~~Primeira execução do CI no GitHub~~: aprovada em 2026-12-04, nos dois jobs (API e Web).
 - Medir a memória com a IDE aberta.

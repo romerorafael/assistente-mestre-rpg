@@ -102,5 +102,7 @@ Todos foram encontrados pelo Claude ao testar e corrigidos antes do commit. O re
 |---|---|
 | Pedido de commit e de criar este diário | Autor |
 | Commit da fatia 1 | Claude, a pedido do autor |
+| Push para o GitHub | Claude, a pedido do autor |
+| Conferência do CI na aba Actions (aprovado na primeira execução) | Autor |
 
-Pendente: push e primeira execução do CI no GitHub; medir a memória com a IDE aberta.
+Pendente: medir a memória com a IDE aberta.
