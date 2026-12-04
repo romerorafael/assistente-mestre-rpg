@@ -1,0 +1,31 @@
+# Livros, fichas e dados locais: nunca versionar
+*.[pP][dD][fF]
+*.[dD][oO][cC][xX]
+/livros/
+/dados/
+/backups/
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+.claude/settings.local.json
+
+# .NET
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.user
+.vs/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Sistema e editores
+Thumbs.db
+.DS_Store
+.idea/
