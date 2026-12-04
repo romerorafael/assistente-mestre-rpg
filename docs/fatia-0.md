@@ -1,0 +1,150 @@
+# Fatia 0: teste da IA local
+
+Situação: **em andamento**. Data dos testes: 2026-12-03. Ollama 0.40.20, contexto de 4.096 tokens, sem raciocínio estendido. Trechos inventados, poucas repetições e avaliação feita pelo Claude.
+
+## Resultados
+
+Instruções separadas por tipo de pergunta, com fatos antes da conclusão (2 tentativas nas consultas). Uma frase sobre imunidade favorece o exemplo usado.
+
+| Teste | qwen3.5:4b | qwen3:8b |
+|---|---|---|
+| Consulta curta | Certa, 13 a 15 s | Certa, 16 a 20 s |
+| Texto longo (cerca de 2.000 tokens) | Conclusão errada, 11 a 16 s | Certa, 31 a 44 s |
+| Sem resposta no texto | Certa, 3 s | Certa, 1 s |
+| Mesa | 13 s, com falhas | 15 s, mais coerente, com omissão |
+| Modelo na placa de vídeo | 50% | 39% |
+| Menor RAM livre observada | 2,0 GB ao final (programas abertos, bateria anterior) | 1,6 GB (programas fechados) |
+
+As condições de memória diferem, então não são diretamente comparáveis. `qwen3.5:2b` e `gemma3:4b` foram piores nas consultas, testados só com instruções anteriores. O raciocínio estendido no `qwen3.5:4b` acertou a consulta curta, mas levou 135 s.
+
+## Escolha provisória
+
+- Padrão: `qwen3.5:4b` (decisão do usuário após o teste com livros reais).
+- Opcional: `qwen3:8b`, só com os programas fechados.
+- O modelo é configuração, não código. A escolha final depende do teste com Docker.
+
+## Aprendizados para o projeto
+
+1. Em regras, exibir livro, página e texto direto do banco; a conclusão da IA é interpretação.
+2. Enviar poucos trechos por pergunta.
+3. Usar instruções separadas para regra, preparação e mesa.
+4. Carregar o modelo antes do jogo.
+
+## Pendente
+
+- Livro real: extração do texto e perguntas.
+- Busca por significado: modelo e qualidade.
+- Memória com Docker e banco ligados.
+
+## Livros reais (verificação inicial, 2026-12-03)
+
+Lidos localmente com o `pdftotext` que já vem com o Git; nenhum texto é versionado.
+
+| Livro | Páginas | Palavras extraídas | Tipo |
+|---|---|---|---|
+| Livro do jogador | 247 | 173.957 | Com texto |
+| Suplemento A | 169 | 102.519 | Com texto |
+| Suplemento B | 148 | 91.950 | Com texto |
+| Livro básico | 313 | 0 | Escaneado, exige OCR |
+
+- O livro básico é escaneado: pela regra do discovery, sua leitura sobe para a fatia 2.
+- Há erros de acentuação em títulos extraídos (por exemplo, "œ" no lugar de "ú").
+- Os três PDFs com texto parecem ter proteção interna, mas abriram sem senha. Conferir como a biblioteca .NET lida com isso.
+- A edição dos outros três livros não foi confirmada.
+- Falta avaliar colunas, tabelas e a qualidade do texto.
+
+### OCR do livro básico (teste inicial)
+
+Confirmado que o PDF só tem imagens (313 JPEGs, nenhuma fonte). O usuário copia texto dele no Edge ou Chrome, provavelmente por OCR do próprio navegador (hipótese).
+
+OCR do Windows (`Windows.Media.Ocr`, pt-BR já instalado, sem download), com as páginas em cerca de 780 x 1094 pixels:
+
+| Página (índice da imagem) | Palavras, tamanho original | Palavras, ampliada 2x | Palavras, ampliada 3x |
+|---|---|---|---|
+| 30 | 411 | 596 | 596 |
+| 90 | 494 | 871 | 872 |
+| 140 | 1.020 | 1.317 | 1.315 |
+| 200 | 735 | 995 | 992 |
+
+- Ampliar 2x antes do OCR melhora muito; 3x não traz ganho claro.
+- Na amostra ampliada, o texto é legível, com erros pontuais (uma letra trocada num nome do cenário, "FIO" por "pelo").
+- Palavras contadas não medem acerto. Faltam conferir números, ordem das duas colunas, tabelas e tempo.
+- A página 141 impressa corresponde à imagem de índice 140; a correspondência precisa ser conferida no livro todo.
+- Ressalva: essa API é do Windows, o que prende o OCR a esse sistema.
+
+### Perguntas com os três livros que têm texto (2026-12-03)
+
+2.266 trechos de até 220 palavras, 4 por pergunta, busca simples por palavras escolhidas manualmente. Uma execução por pergunta. Avaliação feita pelo Claude a partir dos trechos enviados. As páginas citadas são do PDF; a correspondência com a página impressa não foi conferida.
+
+- **qwen3:8b:** interrompido na primeira pergunta. Com programas abertos, a RAM livre partiu de 3,8 GB e chegou a 0,22 GB.
+- **qwen3.5:4b:** completou as seis, em 2 a 28 s, com 1,3 GB livres no pior momento e programas abertos.
+
+| Pergunta | Resultado do qwen3.5:4b |
+|---|---|
+| Criaturas do reino espiritual | Parcial: citou fatos corretos, mas tratou as forças cósmicas do cenário como criaturas |
+| Ritual que purifica | Falhou: copiou os trechos até o limite, sem concluir. O trecho remete ao livro básico, p. 159 |
+| Poder que cega | Admitiu que os trechos não trazem; a busca só achou defeitos de visão |
+| Barreira espiritual | **Errou:** misturou a barreira do reino espiritual com uma camada de fogo ao redor do Sol |
+| Sem resposta (cavalo élfico) | Certa |
+| Lugares de poder na cidade | Aproveitou os trechos, mas a trama é genérica; citações não conferidas uma a uma |
+
+Conclusões:
+
+1. A busca é o maior problema: os trechos muitas vezes não eram os certos, e o livro básico faz falta.
+2. O trecho com fonte precisa aparecer sempre, pois a conclusão errada sobre a barreira espiritual trazia citações verdadeiras.
+3. O formato "copiar fatos" precisa de limite de tamanho.
+4. A extração perde acentos em títulos ("Transforma‹o", "Cu Aberto").
+5. Com isso, o usuário trocou o padrão para o 4B, com o 8B opcional.
+
+### Busca por significado com bge-m3 (2026-12-03)
+
+Mesmos 2.266 trechos e as seis perguntas. A busca usou a própria pergunta, sem palavras escolhidas à mão, então os resultados não são diretamente comparáveis com os anteriores. As instruções também mudaram. Uma execução por pergunta.
+
+- Geração dos vetores: 174 s, uma vez só (1.024 números por trecho).
+- Memória: 645 MB, 100% na placa; RAM livre mínima de 3,2 GB na geração e 2,3 GB ao responder com o qwen3.5:4b.
+- O modelo de resposta levou 6,8 s para carregar depois do de busca.
+
+| Pergunta | Trechos da híbrida | Resposta do qwen3.5:4b (2 a 21 s) |
+|---|---|---|
+| Criaturas do reino espiritual | Relacionados | Parcial: cita perigos reais dos trechos, sem filtrar o que serve a iniciantes |
+| Ritual que purifica | Relacionados; falta o livro básico | Parcial: diz que não há ritual específico nos trechos, mas errou o nome de um ritual (usou o título da seção) |
+| Poder que cega | Uma manobra de combate | Exagerou: o trecho dá dificuldade +1 por sangue nos olhos, não cegueira, e não é um poder |
+| Barreira espiritual | Certos, com um trecho sobre o Sol | Muito melhor: definição correta, mas ainda misturou o espírito do Sol na dificuldade e trocou o nome do livro na citação |
+| Sem resposta | Irrelevantes, como esperado | Certa |
+| Lugares de poder na cidade | Bons (tipos de lugar de poder) | Mais específica e útil, mas inventou uma estação de metrô na cidade |
+
+Conclusões:
+
+1. A busca por significado resolveu o pior erro (barreira espiritual) e melhorou a da cidade; a híbrida foi mais estável que as palavras nessas perguntas.
+2. A similaridade não separa bem o "sem resposta" (0,451) da pergunta da cidade (0,458): um corte fixo não basta.
+3. A IA ainda erra nomes de fontes; livro e página devem vir do sistema, não do texto da IA.
+4. Ambientação real precisa ser marcada como não verificada.
+
+### Camadas na placa (qwen3.5:4b, 32 blocos, 2026-12-03)
+
+Resumo de cerca de 1.330 tokens, contexto de 4.096, 2 execuções por opção, com 5,7 a 5,9 GB de RAM livres antes de carregar.
+
+| num_gpu | Tokens/s | Tempo total na 2ª execução | Memória de vídeo | RAM livre depois |
+|---|---|---|---|---|
+| automático | 20 a 21 | 10,2 s | 2.525 MiB | 3,3 GB |
+| 20 | 25 a 26 | 8,7 s | 1.989 MiB | 2,9 GB |
+| 26 | 33 | 6,8 s | 2.401 MiB | 3,4 GB |
+| 99 (todas) | 51 | 3,4 s | 3.735 de 4.096 MiB | 4,5 GB |
+
+- Com tudo na placa, ficou cerca de 2,5 vezes mais rápido e usou cerca de 1,0 GB a menos de RAM.
+- Sobram cerca de 360 MiB de vídeo: contexto maior ou outros programas na placa podem faltar memória, o que não foi testado.
+- O bge-m3 (645 MB) não deve caber junto; o efeito da alternância precisa ser medido.
+- Nos testes anteriores, o ajuste automático deixou parte do modelo no processador; não se sabe por quê.
+
+### Alternância entre busca e resposta (qwen3.5:4b com num_gpu=99, 2026-12-03)
+
+Cinco perguntas seguidas por modo, uma execução. Cada uma gera só o vetor da pergunta e uma resposta de até 200 tokens, com trechos já separados; não inclui a comparação dos vetores. Sem Docker nem banco.
+
+| bge-m3 | Total por pergunta | Modelos na memória | RAM livre ao final |
+|---|---|---|---|
+| Na placa | 12,4 a 17,2 s: os dois se descarregam a cada pergunta | um por vez | 3,9 GB |
+| No processador | 12,1 s na primeira, depois 2,6 a 4,9 s | os dois juntos | 2,0 GB, em queda a cada pergunta |
+
+- Busca no processador: 0,1 s por pergunta depois de carregada.
+- A RAM livre caiu de 4,0 para 2,0 GB ao longo das cinco perguntas, sem causa confirmada (outros programas podem ter contribuído). Precisa de teste mais longo.
+- Para uso na mesa, o processador é o candidato; se a RAM faltar, a alternância na placa ainda cumpre o limite de 1 minuto.
