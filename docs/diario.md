@@ -1,0 +1,106 @@
+# Diário de construção
+
+Registro de como o projeto está sendo construído: o que foi feito, por quê e quem fez cada parte. O projeto é desenvolvido pelo autor com a ajuda do Claude (Claude Code), assistente de IA da Anthropic.
+
+## Papéis
+
+| Quem | Papel |
+|---|---|
+| **Autor** | Define o problema, o escopo e as prioridades. Toma as decisões, questiona as propostas, testa com material real e aprova cada commit. |
+| **Claude** | Propõe opções com prós e contras, aponta riscos, implementa, escreve testes e documentação e explica cada passo. Não decide sozinho o que muda o produto. |
+
+Legenda das tabelas:
+
+- **Autor:** pedido ou decisão do autor.
+- **Claude:** proposta ou trabalho do Claude, aceito pelo autor.
+- **Conjunto:** surgiu da conversa; normalmente o autor questionou e os dois chegaram à solução.
+
+Regras combinadas (ver [CLAUDE.md](../CLAUDE.md)): uma fatia por vez, explicar o porquê de cada passo, ser crítico, nunca contradizer uma ADR sem propor outra e só fazer commit quando o autor pedir.
+
+---
+
+## Discovery e fatia 0 (3 e 4 de dezembro de 2026)
+
+> Reconstruído a partir de [discovery.md](discovery.md), das [ADRs](adr/) e de [fatia-0.md](fatia-0.md). A conversa dessas sessões não está disponível, então só aparece aqui o que os registros atribuem a alguém.
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Problema e público: regras espalhadas em vários livros e criação de NPCs e histórias que trava o ritmo da sessão | Autor | O autor é o primeiro usuário e é mestre iniciante. O projeto também serve de portfólio. |
+| A prioridade passa de "consultar regras" para "cocriar a história" | Conjunto | Os exemplos reais de uso que o autor trouxe eram criativos (casos a a f do discovery). |
+| PostgreSQL em vez de SQL Server (ADR 0003) | Autor | Totalmente gratuito; a licença do SQL Server não estava clara. |
+| Banco no Docker, pelo aprendizado, mesmo com mais RAM (ADR 0004) | Conjunto | O autor ainda não tinha confiança com Docker e quis aprender; ficou um plano B registrado. |
+| IA local e risco de cocriação fraca aceito para manter custo zero (ADR 0006) | Autor | Custo zero e livros privados pesaram mais que a qualidade de uma API paga. |
+| Testes da IA com livros reais, OCR do livro escaneado e perguntas próprias | Conjunto | O autor forneceu os livros, o OCR e as perguntas; o Claude montou e mediu os testes. |
+| Modelo padrão `qwen3.5:4b`, com o 8B opcional | Autor | Decidido depois do teste com livros reais: o 8B esgotava a memória. |
+| Resposta sempre junto da página de origem (ADR 0013) | Conjunto | Os testes mostraram a IA concluindo errado com citações verdadeiras: é redução de danos, não solução. |
+
+---
+
+## Fatia 1: base e login (4 de dezembro de 2026)
+
+Resultado técnico completo em [fatia-1.md](fatia-1.md).
+
+### 1. Entender a fatia e montar o plano
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Pedido para explicar a fatia 1 e o plano | Autor | |
+| Plano em 10 passos, com riscos | Claude | A fatia não entrega nada de RPG: é a "esteira" (banco, login, testes, CI) que todas as outras usam. Feita agora, é barata. |
+| Avisos: o `MapIdentityApi` cria um cadastro aberto, que contradiz o convite; Testcontainers deixa os testes mais lentos | Claude | Apontar o atalho que parece bom e não serve. |
+
+### 2. Como controlar o login
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Pergunta: e-mail e senha mais SSO, como o Firebase? | Autor | |
+| Análise: o Firebase contradiz a ADR 0007, exige internet na mesa e cria duas fontes de verdade. A alternativa é o login externo do próprio Identity | Claude | Comparação com as ADRs 0007 e 0011, não com preferências gerais. |
+| **SSO depois do MVP, pelo Identity, sem Firebase** | Autor | Mantém a fatia pequena; está registrado na lista "Depois" do discovery. |
+| **Convites pela linha de comando** (entre duas opções propostas) | Autor | Não há tela de administração no MVP, e a linha de comando serve também para os convites seguintes. |
+| Pergunta: vamos usar mensageria? Resposta: não, pela ADR 0009 | Autor e Claude | O processamento em segundo plano fica na própria API. |
+
+### 3. Implementação, passo a passo
+
+Feita pelo Claude e explicada a cada passo; as escolhas técnicas abaixo foram propostas pelo Claude dentro das ADRs.
+
+| Passo | Escolha e porquê |
+|---|---|
+| Estrutura | `Directory.Packages.props` para que as versões não divirjam entre projetos; `global.json` para que o CI use o mesmo SDK. |
+| Banco | Porta só em `127.0.0.1` (o notebook vai para a mesa, numa rede Wi-Fi) e senha no `.env`, fora do Git. |
+| Identity | Sem tabelas de papéis; chave `Guid`; `snake_case` para o SQL manual da busca híbrida (fatia 3); senha longa em vez de símbolos (NIST). |
+| Convite | Só o hash do token no banco. O uso é marcado por um `UPDATE` condicional, porque ler, conferir e salvar deixaria dois cadastros simultâneos passarem. |
+| CSRF | Padrão `XSRF-TOKEN`, que o Angular já entende; o token é ligado ao usuário e renovado depois de entrar ou sair. |
+| Testes | Unitários para as regras e integração com um PostgreSQL real descartável, porque é ali que estão os riscos (cookie, transação, CSRF). |
+| Front-end | Cliente gerado pelo OpenAPI (ADR 0008), proxy no desenvolvimento e a API servindo o build no uso real. |
+| CI | Falha se o contrato ou o cliente gerado estiverem desatualizados. |
+
+### 4. Problemas que os testes revelaram
+
+Todos foram encontrados pelo Claude ao testar e corrigidos antes do commit. O registro serve de aprendizado:
+
+1. **A ordem dos middlewares importa.** Por causa dela, o token CSRF não era entregue nas respostas 401 e os arquivos `.js` voltavam como `index.html`. O segundo ganhou um teste que falha sem a correção.
+2. **O build dependia do banco**, porque a geração do OpenAPI executava as migrations. Teria quebrado no CI.
+3. **O .NET 11 gera OpenAPI 3.2**, e o gerador do Angular só lê até a 3.1. É o risco de versões novas previsto na ADR 0002.
+4. **A configuração era lida cedo demais**, e os testes teriam rodado contra o banco de desenvolvimento.
+
+### 5. Signal Forms
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Pergunta: por que não usar signals? | Autor | |
+| Signals já eram usados no estado; só os formulários usavam Reactive Forms. O motivo dado ("Signal Forms ainda são recentes") estava **errado**: a versão instalada marca a API como estável desde o Angular 22.0 | Claude | Conferido no código do pacote; a suposição foi corrigida, não defendida. |
+| **Trocar para Signal Forms** | Autor | Consistência com o resto e o padrão definido antes dos formulários grandes da fatia 4. |
+| Erros da API presos ao campo e erros gerais fora do formulário, para não bloquear uma nova tentativa | Claude | Comportamento conferido na implementação do Angular e protegido por um teste de mutação. |
+
+### 6. Registro honesto
+
+- Ao tentar validar o YAML do CI, o comando `python` instalou o Python 3.15.2 no notebook sem que isso fosse pedido. O autor foi avisado.
+- A memória livre ficou em 1,28 GB com a pilha da fatia 1 aberta, sem IDE e sem modelo de IA carregado. É um risco para as próximas fatias.
+
+### 7. Fechamento
+
+| Passo | Quem |
+|---|---|
+| Pedido de commit e de criar este diário | Autor |
+| Commit da fatia 1 | Claude, a pedido do autor |
+
+Pendente: push e primeira execução do CI no GitHub; medir a memória com a IDE aberta.
