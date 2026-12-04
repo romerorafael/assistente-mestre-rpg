@@ -1,6 +1,6 @@
 # Fatia 0: teste da IA local
 
-Situação: **em andamento**. Data dos testes: 2026-12-03. Ollama 0.40.20, contexto de 4.096 tokens, sem raciocínio estendido. Trechos inventados, poucas repetições e avaliação feita pelo Claude.
+Situação: **encerrada em 2026-12-04**. Data dos primeiros testes: 2026-12-03. Ollama 0.40.20, contexto de 4.096 tokens, sem raciocínio estendido. Trechos inventados, poucas repetições e avaliação feita pelo Claude.
 
 ## Resultados
 
@@ -216,3 +216,74 @@ Doze perguntas seguidas por modo (as seis, duas vezes), até 250 tokens de respo
 - Busca no processador é mais rápida; na placa é mais segura em memória. A escolha deve ser configurável.
 - Não testado: IDE e API .NET abertas ao mesmo tempo, sessão de horas, 8B junto com o Docker.
 - A qualidade segue o principal risco: o modelo ainda inventa nomes e conclusões, então o trecho original deve sempre aparecer.
+
+### Conferência das respostas com o banco (2026-12-04)
+
+Seis perguntas, uma execução por instrução, `qwen3.5:4b`, trechos da busca híbrida no PostgreSQL. A busca de palavras mudou (dicionário português do banco), então os trechos diferem dos testes anteriores. Conferência feita pelo Claude, por amostra: só as afirmações mais arriscadas foram comparadas com os trechos.
+
+| Pergunta | Instrução curta | Instrução com fatos |
+|---|---|---|
+| Criaturas do reino espiritual | Lista do texto, com lugares e termos quebrados pelo OCR como criaturas | Fiel, mas genérica; nada sobre hostilidade a iniciantes |
+| Ritual que purifica | **Número errado:** disse dois pontos para testes de cura e detecção; o trecho diz um ponto ao amanhecer | Boa e fiel no essencial, sem esse número |
+| Poder que cega | Não encontrou, sem inventar | Não encontrou |
+| Barreira espiritual | Boa, mas misturou a dificuldade de conjurar espíritos | Boa, com a mesma mistura e o nome do livro trocado |
+| Cavalo élfico | Disse que os trechos não mencionam, mas acrescentou um Pégaso que não foi perguntado | Certa |
+| Lugares de poder na cidade | Sugestão genérica | Fiel, mas pouco criativa (instrução de regra) |
+
+- A instrução com fatos foi mais segura nestas perguntas, mas não traz criação.
+- Os 66 tokens do cavalo élfico eram comentário extra, sem dado inventado sobre o cavalo.
+- A checagem automática de nomes e números não acusou o número errado, porque "dois pontos" escrito por extenso aparece em outro trecho: ela ajuda, mas não garante.
+- A pergunta sobre cegar ainda não tem gabarito; não se sabe se algum livro a responde.
+
+## Avaliação da fatia 0
+
+- **Viável:** consulta assistida, com o trecho original à vista, em até 16 s por pergunta e custo zero.
+- **Não viável:** confiar na conclusão da IA sem ver o trecho.
+- **Incerto:** cocriação, ainda mediana; poucas perguntas, sem repetição.
+- **Pendente:** IDE e API abertas junto, sessão longa, gabarito de perguntas feito pelo mestre.
+
+### Oito perguntas enviadas pelo usuário (2026-12-04)
+
+Sem gabarito escrito: avaliação do Claude, comparando por amostra com os trechos. Uma execução, `qwen3.5:4b`, instrução com fatos, 4 trechos da busca no PostgreSQL, 3 a 11 s por pergunta.
+
+| Pergunta | Avaliação | Observação |
+|---|---|---|
+| Quem são os protagonistas e sua missão | Boa | Fiel à p. 39 do livro do jogador |
+| Três raças e diferenças | Parcial | Acertou as três, mas disse não haver diferenças além da origem |
+| Cinco papéis do cenário | Boa | Correta, sem citar página; um nome veio com erro do OCR |
+| O que representa uma força cósmica | Boa | Juntou trechos de três páginas e misturou a visão do narrador com a do mundo |
+| Renome e categorias | Parcial | As três categorias certas; explicou só a mecânica, não o que é Renome |
+| Sistema de testes de dados | Falhou | Falou só de sucesso automático; a busca não trouxe a p. 172, usada na pergunta seguinte |
+| Dados 2, 4, 6, 7, 9 com dificuldade 6 | Certa | Três sucessos, com a regra da p. 172 |
+| Gasto de Força de Vontade | Parcial | Sucesso automático certo; misturou com frenesi e não disse que o ponto é gasto (de 4 para 3) |
+
+- Resultado: 4 boas ou certas, 3 parciais e 1 falha; nenhuma contradisse os trechos conferidos.
+- A falha da pergunta 6 foi da busca: a página certa existe no banco, mas não ficou entre os quatro trechos.
+- Testar: mais trechos por pergunta, ajuste da divisão e reescrita da pergunta antes da busca.
+- A checagem automática de nomes não apontou nada, inclusive no erro de OCR, porque compara com o próprio texto do OCR.
+
+### Quantidade de trechos: 4, 6 e 8 (2026-12-04)
+
+Oito perguntas do usuário, uma execução por opção. Só as respostas 2, 5, 6 e 8 com 6 e 8 trechos foram lidas; as demais foram medidas apenas em tempo e tamanho.
+
+| Trechos | Prompt | Tempo (3,1 a 6,2 s em todas) | Efeito nas perguntas lidas |
+|---|---|---|---|
+| 4 | cerca de 1.460 a 1.670 tokens | igual | referência |
+| 6 | 1.920 a 2.440 | igual | Renome e Força de Vontade melhoraram; dados melhorou em parte; raças piorou |
+| 8 | 2.600 a 3.210 | igual | Renome mais completo; raças com afirmação não conferida sobre reprodução, provavelmente inventada |
+
+- Mais trechos não deixou a resposta mais lenta e coube no contexto de 4.096 tokens.
+- Na pergunta sobre os testes de dados, a p. 172 não apareceu nem com 8 trechos: aumentar a quantidade não corrige; é preciso melhorar a busca.
+- Com 6 e 8 trechos, a resposta sobre raças generalizou indevidamente (por exemplo, "apenas uma das raças possui certa forma").
+- **Instabilidade:** a pergunta 1 com 4 trechos respondeu bem na bateria anterior e agora deu uma resposta de 25 tokens, do tamanho de "não encontrei". O quarto trecho mudou (p. 39 antes, p. 118 agora, do livro do jogador): a busca precisa de desempate fixo, e os testes, de repetições.
+- RAM livre ao final: 1,3 GB.
+
+Sugestão inicial para a fatia 3: 6 trechos, configurável, com desempate fixo na busca.
+
+## Encerramento (2026-12-04)
+
+Fatia 0 encerrada pelo usuário. Decisão de redução de danos: a resposta aparece junto da página de origem (ADR 0013).
+
+Configuração inicial: `qwen3.5:4b` com `num_gpu=99`, `bge-m3` na placa por padrão (processador opcional), 6 trechos por pergunta, busca híbrida com desempate fixo. Tudo configurável.
+
+Levar para as próximas fatias: OCR melhor e guardando a página (2); divisão por seção, reescrita da pergunta e gabarito com repetições (3); instruções separadas para regra e criação (3 e 5); medir com IDE aberta e em sessão longa (1 e 6).
