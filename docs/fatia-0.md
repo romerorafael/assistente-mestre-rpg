@@ -148,3 +148,71 @@ Cinco perguntas seguidas por modo, uma execução. Cada uma gera só o vetor da 
 - Busca no processador: 0,1 s por pergunta depois de carregada.
 - A RAM livre caiu de 4,0 para 2,0 GB ao longo das cinco perguntas, sem causa confirmada (outros programas podem ter contribuído). Precisa de teste mais longo.
 - Para uso na mesa, o processador é o candidato; se a RAM faltar, a alternância na placa ainda cumpre o limite de 1 minuto.
+
+### OCR feito pelo usuário no livro básico (2026-12-03)
+
+- 313 páginas e 237.454 palavras; a página 141 tem as duas colunas na ordem certa para os títulos conferidos, e os números procurados ("45-46", "dificuldade 7", "dificuldade 8") estão presentes.
+- 22 páginas têm menos de 30 palavras (capas, artes ou falhas, não conferidas).
+- Em 71 páginas, o número impresso isolado é igual ao da página do PDF; nas demais, não foi possível confirmar por esse método.
+- Há erros frequentes em palavras ("execurado", "lnbisomens", "o5").
+
+Porcentagem de palavras (4 letras ou mais) que existem no vocabulário dos outros três livros. É só um indicador: nomes exclusivos do livro básico contam como erro.
+
+| Página do PDF | OCR do usuário | OCR do Windows, ampliado 2x |
+|---|---|---|
+| 31 | 71,9% | 87,6% |
+| 91 | 79,1% | 84,6% |
+| 141 | 87,8% | 92,0% |
+| 201 | 77,2% | 83,5% |
+| Livro todo | 77,9% | não medido |
+
+- O OCR do Windows foi melhor nas quatro páginas. Números não foram comparados em conjunto.
+- Conferir se o PDF original foi guardado: ele não está mais em `livros/`.
+
+### Seis perguntas com os quatro livros (OCR do usuário, 2026-12-03)
+
+3.710 trechos, vetores em 232 s (RAM livre mínima de 3,9 GB), qwen3.5:4b com num_gpu=99. Uma execução por pergunta, avaliada pelo Claude.
+
+| Pergunta | Trechos da híbrida | Resposta (1,3 a 9,5 s) |
+|---|---|---|
+| Criaturas do reino espiritual | Iguais aos anteriores, sem o livro básico | Parcial, como antes |
+| Ritual que purifica | **Livro básico p. 159, duas vezes** | Melhor: achou o Ritual de Purificação, mas a conclusão hesita sobre objetos corrompidos |
+| Poder que cega | Manobra de combate do livro do jogador | **Pior: inventou um poder de cegar**, com a fonte verdadeira de outra coisa |
+| Barreira espiritual | Livro básico p. 225 e suplemento B p. 17 | Boa: força de 2 a 9 e fatores que a alteram, com nome de livro trocado em uma citação |
+| Sem resposta | Irrelevantes | Certa |
+| Lugares de poder na cidade | Só do livro do jogador (tipos de lugar de poder) | Usou tipos de lugar de poder dos livros, mas pôs um marco de outra cidade na cidade escolhida e trocou o nome do livro |
+
+- O livro básico corrigiu o ritual e completou a barreira espiritual, apesar dos erros de OCR.
+- A IA pode inventar um nome de poder com citação verdadeira: nomes próprios precisam ser conferidos contra o texto do trecho.
+
+### Docker, PostgreSQL e os dois modelos juntos (2026-12-04)
+
+Docker Desktop 4.101.0 sobre WSL2, limitado a 2 GB (`.wslconfig`), com o app do Claude aberto e sem IDE. Contêiner descartável com PostgreSQL 18.7 e pgvector 0.8.7, teto de 512 MB. `qwen3.5:4b` com `num_gpu=99`. Busca híbrida feita no banco, com comparação exata, sem índice vetorial.
+
+| Medida | Resultado |
+|---|---|
+| Docker em repouso, com o limite | WSL 1,6 GB e Docker Desktop 0,8 GB; 3,6 GB de RAM livres |
+| Gerar 3.710 vetores | 274 s; RAM livre mínima de 1,9 GB |
+| Tabela com vetores e índice de texto | 30 MB |
+| Memória do banco | 42 a 121 MB |
+| Busca híbrida dentro do banco | 18 ms (uma medição); 0,2 a 1,0 s por fora, com o custo do `docker exec` |
+
+Doze perguntas seguidas por modo (as seis, duas vezes), até 250 tokens de resposta:
+
+| bge-m3 | Tempo por pergunta | RAM livre ao fim de cada pergunta |
+|---|---|---|
+| No processador | 13,0 s na primeira, depois 1,9 a 5,3 s | 0,69 a 2,62 GB (mínimo na 6ª; depois cerca de 1,6 GB) |
+| Na placa, alternando | 14,0 a 16,4 s | 3,6 a 3,8 GB |
+
+- Tudo funcionou junto, sem erros nem interrupção, e os dois modos cumprem o limite de 1 minuto.
+- A RAM no modo processador chegou a 0,69 GB e se recuperou em seguida; a causa da oscilação não foi identificada. Como a medição é ao fim de cada pergunta, o mínimo real pode ser menor.
+- Comparação exata basta para este volume; não é preciso índice vetorial agora.
+- Este teste mediu tempo e memória. Os textos das respostas não foram avaliados. A pergunta sem resposta gerou 66 tokens, mais que o esperado para "não encontrei", e precisa ser conferida.
+- A segunda rodada repete as perguntas e pode se beneficiar de cache.
+
+## Conclusão provisória
+
+- Docker confirmado (ADR 0004): o plano B não foi necessário nestas condições.
+- Busca no processador é mais rápida; na placa é mais segura em memória. A escolha deve ser configurável.
+- Não testado: IDE e API .NET abertas ao mesmo tempo, sessão de horas, 8B junto com o Docker.
+- A qualidade segue o principal risco: o modelo ainda inventa nomes e conclusões, então o trecho original deve sempre aparecer.
