@@ -1,0 +1,26 @@
+# Banco de desenvolvimento e uso local (ADR 0004). A API e a IA rodam fora do Docker.
+# Uso: copie .env.example para .env, defina a senha e rode `docker compose up -d`.
+name: assistente-mestre
+
+services:
+  banco:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_DB: assistente
+      POSTGRES_USER: assistente
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+    ports:
+      # Só no próprio notebook: o banco não fica visível para a rede Wi-Fi.
+      - "127.0.0.1:${POSTGRES_PORTA:-5432}:5432"
+    volumes:
+      - banco-dados:/var/lib/postgresql
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistente -d assistente"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  banco-dados:

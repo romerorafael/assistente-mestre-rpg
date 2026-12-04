@@ -1,0 +1,93 @@
+using System.Net;
+using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Infraestrutura;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+
+namespace AssistenteMestre.Api.IntegrationTests.Infraestrutura;
+
+/// <summary>
+/// Sobe a API em memória contra um PostgreSQL descartável no Docker, com a mesma
+/// imagem do compose.yaml. Um banco por execução, compartilhado entre os testes:
+/// cada teste usa e-mails próprios para não interferir nos outros.
+/// </summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private static readonly Uri Endereco = new("https://localhost");
+
+    private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder("pgvector/pgvector:0.8.7-pg18").Build();
+
+    /// <summary>wwwroot falso: os testes não dependem do build do Angular.</summary>
+    private readonly DirectoryInfo _wwwroot = Directory.CreateTempSubdirectory("assistente-wwwroot-");
+
+    public async ValueTask InitializeAsync()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_wwwroot.FullName, "index.html"), "<!doctype html><p>index</p>");
+        await File.WriteAllTextAsync(Path.Combine(_wwwroot.FullName, "main.js"), "console.log('main');");
+        await _banco.StartAsync();
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await _banco.DisposeAsync();
+        _wwwroot.Delete(recursive: true);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testes");
+        builder.UseWebRoot(_wwwroot.FullName);
+        builder.ConfigureAppConfiguration((_, configuracao) => configuracao.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Banco"] = _banco.GetConnectionString(),
+                ["Contas:TentativasPorMinuto"] = "1000",
+            }));
+    }
+
+    /// <summary>Cliente que guarda cookies e envia o token CSRF como o Angular.</summary>
+    public ClienteApi CriarCliente()
+    {
+        var cookies = new CookieContainer();
+        var http = CreateDefaultClient(Endereco, new CookieContainerHandler(cookies), new CabecalhoCsrfHandler(cookies, Endereco));
+        return new ClienteApi(http, cookies, Endereco);
+    }
+
+    /// <summary>Cria um convite direto no banco e devolve o token do link.</summary>
+    public async Task<string> CriarConviteAsync(string email, DateTimeOffset? criadoEm = null, int dias = 7)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var (convite, token) = Convite.Criar(email, TimeSpan.FromDays(dias), criadoEm ?? DateTimeOffset.UtcNow);
+        db.Convites.Add(convite);
+        await db.SaveChangesAsync();
+        return token;
+    }
+
+    public static string EmailUnico() => $"mestre-{Guid.NewGuid():N}@exemplo.com";
+
+    /// <summary>Copia o cookie XSRF-TOKEN para o cabeçalho, como faz o HttpClient do Angular.</summary>
+    private sealed class CabecalhoCsrfHandler(CookieContainer cookies, Uri endereco) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.Method != HttpMethod.Get && cookies.GetCookies(endereco)[ProtecaoCsrf.NomeCookieToken] is { } token)
+            {
+                request.Headers.Add(ProtecaoCsrf.NomeCabecalho, token.Value);
+            }
+
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
+}
+
+[CollectionDefinition(Nome)]
+public sealed class ColecaoApi : ICollectionFixture<ApiFactory>
+{
+    public const string Nome = "API";
+}

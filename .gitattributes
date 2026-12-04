@@ -1,0 +1,6 @@
+# Fins de linha normalizados no repositório, independentemente da máquina.
+* text=auto
+
+*.ico binary
+*.png binary
+*.jpg binary

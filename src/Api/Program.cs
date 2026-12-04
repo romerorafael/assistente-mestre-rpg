@@ -1,0 +1,74 @@
+using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Infraestrutura;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configuração local, fora do Git (senha do banco etc.). Entra logo depois dos
+// appsettings versionados, para que variáveis de ambiente ainda possam sobrepô-la.
+ConfiguracaoLocal.Adicionar(builder.Configuration, builder.Environment);
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = contexto =>
+{
+    if (contexto.ProblemDetails is HttpValidationProblemDetails)
+    {
+        contexto.ProblemDetails.Title = "Dados inválidos.";
+    }
+});
+builder.Services.AddValidation();
+// 3.1 em vez do padrão 3.2: o gerador do cliente Angular ainda não lê a 3.2.
+builder.Services.AddOpenApi(opcoes => opcoes.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
+
+// A configuração é lida quando o serviço é criado, não agora: assim os testes
+// conseguem trocar a string de conexão.
+builder.Services.AddDbContext<AppDbContext>((services, options) => options
+    .UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Banco"))
+    .UseSnakeCaseNamingConvention());
+
+builder.Services.AddContas();
+builder.Services.AddProtecaoCsrf();
+
+var app = builder.Build();
+
+// Linha de comando: `dotnet run --project src/Api -- convite criar email@exemplo.com`.
+if (ComandoConvite.EhComando(args))
+{
+    await BancoDeDados.AtualizarAsync(app.Services);
+    Environment.ExitCode = await ComandoConvite.ExecutarAsync(app.Services, args);
+    return;
+}
+
+await BancoDeDados.AtualizarAsync(app.Services);
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+// Front-end Angular compilado em wwwroot (uso real no notebook, sem `ng serve`).
+// Vem antes do roteamento: se o fallback para index.html fosse escolhido primeiro,
+// os arquivos .js e .css também voltariam como index.html.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseRouting();
+// A ordem importa: o token CSRF depende do usuário (autenticação) e precisa ser
+// entregue mesmo quando a autorização recusa a requisição com 401.
+app.UseAuthentication();
+app.UseTokenCsrfNasLeituras();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+var api = app.MapGroup("/api").ValidarCsrf();
+api.MapContas();
+
+// Rotas do Angular (/entrar, /cadastro...) devolvem index.html; /api/* nunca.
+app.MapFallbackToFile("{*caminho:regex(^(?!api/).*$)}", "index.html");
+
+app.Run();
+
+/// <summary>Exposto para os testes de integração (WebApplicationFactory).</summary>
+public partial class Program;

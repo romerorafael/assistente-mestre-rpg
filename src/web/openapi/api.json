@@ -1,0 +1,228 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "AssistenteMestre.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/csrf": {
+      "get": {
+        "tags": [
+          "Segurança"
+        ],
+        "summary": "Entrega o token CSRF no cookie XSRF-TOKEN.",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/contas/cadastro": {
+      "post": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Cria a conta a partir de um convite válido.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastroRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contas/login": {
+      "post": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Entra com e-mail e senha; a sessão fica num cookie.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/contas/logout": {
+      "post": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Encerra a sessão.",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/contas/eu": {
+      "get": {
+        "tags": [
+          "Contas"
+        ],
+        "summary": "Dados da conta logada.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CadastroRequisicao": {
+        "required": [
+          "email",
+          "senha",
+          "convite"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "senha": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "convite": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "LoginRequisicao": {
+        "required": [
+          "email",
+          "senha"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "senha": {
+            "maxLength": 256,
+            "type": "string"
+          }
+        }
+      },
+      "UsuarioResposta": {
+        "required": [
+          "id",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Contas"
+    },
+    {
+      "name": "Segurança"
+    }
+  ]
+}

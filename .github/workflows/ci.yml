@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Um push novo cancela a execução anterior do mesmo branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar
+        run: dotnet restore
+
+      - name: Compilar (gera também o openapi.json)
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Contrato OpenAPI versionado está atualizado
+        run: |
+          mudancas="$(git status --porcelain -- src/web/openapi/)"
+          if [ -n "$mudancas" ]; then
+            echo "::error::openapi.json desatualizado. Rode 'dotnet build' e versione o resultado."
+            echo "$mudancas"
+            exit 1
+          fi
+
+      # Os testes de integração usam Testcontainers: o runner do GitHub já tem Docker.
+      - name: Testar
+        run: dotnet test --no-build --configuration Release
+
+  web:
+    name: Web (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Cliente da API versionado está atualizado
+        run: |
+          npm run api
+          mudancas="$(git status --porcelain -- src/app/api/)"
+          if [ -n "$mudancas" ]; then
+            echo "::error::Cliente da API desatualizado. Rode 'npm run api' em src/web e versione o resultado."
+            echo "$mudancas"
+            exit 1
+          fi
+
+      - name: Testar
+        run: npx ng test --watch=false
+
+      - name: Compilar
+        run: npx ng build

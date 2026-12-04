@@ -1,0 +1,104 @@
+// Estilo mínimo e global; cada fatia acrescenta o que precisar.
+:root {
+  --cor-fundo: #f5f3ef;
+  --cor-superficie: #ffffff;
+  --cor-texto: #1f1d1a;
+  --cor-suave: #6b665e;
+  --cor-destaque: #7a2e2e;
+  --cor-erro: #a11d1d;
+  --raio: 8px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.cartao {
+  max-width: 24rem;
+  margin: 10vh auto;
+  padding: 2rem;
+  background: var(--cor-superficie);
+  border-radius: var(--raio);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+input {
+  padding: 0.6rem;
+  font: inherit;
+  border: 1px solid #c9c4bb;
+  border-radius: var(--raio);
+}
+
+button {
+  padding: 0.65rem 1rem;
+  font: inherit;
+  color: #fff;
+  background: var(--cor-destaque);
+  border: 0;
+  border-radius: var(--raio);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  &.secundario {
+    padding: 0.35rem 0.75rem;
+    color: var(--cor-destaque);
+    background: transparent;
+    border: 1px solid var(--cor-destaque);
+  }
+}
+
+.erro {
+  margin: 0;
+  color: var(--cor-erro);
+}
+
+.dica {
+  margin: 1.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--cor-suave);
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  background: var(--cor-superficie);
+  border-bottom: 1px solid #e2ddd4;
+
+  span {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    color: var(--cor-suave);
+  }
+}
+
+.conteudo {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
