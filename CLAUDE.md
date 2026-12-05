@@ -33,4 +33,4 @@ Leia [docs/discovery.md](docs/discovery.md), [docs/domain.md](docs/domain.md) e 
 
 ## Situação
 
-Discovery e fatia 0 concluídos (resultados em [docs/fatia-0.md](docs/fatia-0.md)). Fatia 1 (base e login) concluída, enviada e com o CI aprovado (resultados em [docs/fatia-1.md](docs/fatia-1.md)). Próximo passo: fatia 2 (biblioteca).
+Discovery e fatia 0 concluídos (resultados em [docs/fatia-0.md](docs/fatia-0.md)). Fatia 1 (base e login) concluída, enviada e com o CI aprovado (resultados em [docs/fatia-1.md](docs/fatia-1.md)). Fatia 2 (biblioteca) concluída e enviada (resultados em [docs/fatia-2.md](docs/fatia-2.md)). Próximo passo: fatia 3 (consulta com citação).

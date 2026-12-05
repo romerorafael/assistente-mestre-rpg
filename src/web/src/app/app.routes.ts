@@ -5,7 +5,19 @@ export const routes: Routes = [
   {
     path: '',
     canActivate: [somenteLogado],
-    loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
+    loadComponent: () => import('./area-logada/area-logada').then((m) => m.AreaLogada),
+    children: [
+      {
+        path: '',
+        title: 'Biblioteca · Assistente do Mestre',
+        loadComponent: () => import('./biblioteca/biblioteca').then((m) => m.Biblioteca),
+      },
+      {
+        path: 'livros/:id',
+        title: 'Leitor · Assistente do Mestre',
+        loadComponent: () => import('./biblioteca/leitor/leitor').then((m) => m.Leitor),
+      },
+    ],
   },
   {
     path: 'entrar',

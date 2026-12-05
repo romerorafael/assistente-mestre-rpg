@@ -1,13 +1,14 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Sessao } from '../contas/sessao';
 
+/** Moldura das telas logadas: cabeçalho com a conta e o conteúdo da rota abaixo. */
 @Component({
-  selector: 'app-inicio',
-  imports: [RouterLink],
+  selector: 'app-area-logada',
+  imports: [RouterLink, RouterOutlet],
   template: `
     <header class="topo">
-      <a class="marca" routerLink="/" aria-label="Assistente do Mestre, início">
+      <a class="marca" routerLink="/" aria-label="Assistente do Mestre, biblioteca">
         <span class="fita" aria-hidden="true"></span>
         <span>Assistente do Mestre</span>
       </a>
@@ -17,12 +18,11 @@ import { Sessao } from '../contas/sessao';
       </div>
     </header>
     <main class="conteudo">
-      <h1>Bem-vindo</h1>
-      <p>Sua biblioteca ainda está vazia. O envio de livros em PDF chega na próxima versão.</p>
+      <router-outlet />
     </main>
   `,
 })
-export class Inicio {
+export class AreaLogada {
   protected readonly sessao = inject(Sessao);
   private readonly router = inject(Router);
 

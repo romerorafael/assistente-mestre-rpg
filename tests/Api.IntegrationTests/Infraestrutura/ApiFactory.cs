@@ -24,6 +24,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>wwwroot falso: os testes não dependem do build do Angular.</summary>
     private readonly DirectoryInfo _wwwroot = Directory.CreateTempSubdirectory("assistente-wwwroot-");
 
+    /// <summary>PDFs enviados nos testes; apagada ao final.</summary>
+    public DirectoryInfo PastaArquivos { get; } = Directory.CreateTempSubdirectory("assistente-arquivos-");
+
+    /// <summary>Limite pequeno para testar o tamanho sem enviar 200 MB.</summary>
+    public const long TamanhoMaximoBytes = 512 * 1024;
+
     public async ValueTask InitializeAsync()
     {
         await File.WriteAllTextAsync(Path.Combine(_wwwroot.FullName, "index.html"), "<!doctype html><p>index</p>");
@@ -36,6 +42,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await base.DisposeAsync();
         await _banco.DisposeAsync();
         _wwwroot.Delete(recursive: true);
+        PastaArquivos.Delete(recursive: true);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -47,6 +54,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             {
                 ["ConnectionStrings:Banco"] = _banco.GetConnectionString(),
                 ["Contas:TentativasPorMinuto"] = "1000",
+                ["Biblioteca:PastaArquivos"] = PastaArquivos.FullName,
+                ["Biblioteca:TamanhoMaximoBytes"] = TamanhoMaximoBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Biblioteca:SegundosEntreVerificacoes"] = "1",
             }));
     }
 
@@ -58,6 +68,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return new ClienteApi(http, cookies, Endereco);
     }
 
+    /// <summary>Mesma sessão de outro cliente, mas sem copiar o token CSRF para o cabeçalho.</summary>
+    public HttpClient CriarClienteSemCsrf(ClienteApi logado) =>
+        CreateDefaultClient(Endereco, new CookieContainerHandler(logado.Cookies));
+
     /// <summary>Cria um convite direto no banco e devolve o token do link.</summary>
     public async Task<string> CriarConviteAsync(string email, DateTimeOffset? criadoEm = null, int dias = 7)
     {
@@ -67,6 +81,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         db.Convites.Add(convite);
         await db.SaveChangesAsync();
         return token;
+    }
+
+    /// <summary>Cria uma conta por convite e devolve um cliente já logado nela.</summary>
+    public async Task<ClienteApi> CriarMestreLogadoAsync()
+    {
+        const string senha = "uma senha bem longa";
+        var email = EmailUnico();
+        var convite = await CriarConviteAsync(email);
+        var cliente = CriarCliente();
+        (await cliente.CadastrarAsync(email, senha, convite)).EnsureSuccessStatusCode();
+        (await cliente.EntrarAsync(email, senha)).EnsureSuccessStatusCode();
+        await cliente.PrepararCsrfAsync(); // token novo para a identidade que acabou de entrar
+        return cliente;
     }
 
     public static string EmailUnico() => $"mestre-{Guid.NewGuid():N}@exemplo.com";

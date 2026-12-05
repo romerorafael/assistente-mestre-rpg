@@ -185,3 +185,58 @@ Registro honesto:
 
 - O pedido de usar as pastas `backend` e `frontend` não estava registrado em nenhum documento e não foi seguido na fatia 1. Não foi possível saber se ele se perdeu entre as sessões ou foi ignorado.
 - O "não" do autor durante a subida dos servidores ficou sem contexto; o Claude parou e perguntou em vez de adivinhar.
+
+---
+
+## Fatia 2: biblioteca (5 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Continuar para a fatia 2** | Autor | |
+| Plano: tabelas `livros` e `paginas` (o "Trecho" com vetores fica para a fatia 3), armazenamento atrás de uma interface, fila na própria tabela com `FOR UPDATE SKIP LOCKED`, detecção de páginas sem texto, isolamento por mestre testado, *polling* na tela e PDFs de teste gerados no próprio teste | Claude | Nada de código antecipado da fatia 3; nenhum PDF no Git. |
+| Recomendações: PdfPig 0.1.16 (.NET puro, Apache 2.0) em vez de Docnet.Core (PDFium nativo, parado); página impressa só pelos *page labels* do PDF; limite de 200 MB por arquivo e 10 livros por conta; abrir o PDF na página fica para a fatia 3; exclusão de conta fica para a fatia 4, e a de livro entra agora | Claude | Adivinhar a página impressa pelo texto errou na fatia 0. |
+| **Seguir com as recomendações** | Autor | |
+
+### 2. Página impressa
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| O PdfPig não lê os *page labels*. Contagem de `/PageLabels` nos 4 PDFs locais, primeiro com `grep` e depois pelo catálogo, com o próprio PdfPig, sem ler texto: nenhum livro tem | Claude | O `grep` não enxerga catálogos comprimidos; a segunda conferência cobre esse caso. |
+| **Coluna vazia por ora**; a detecção entra quando um livro a justificar | Autor | Escrever um leitor de rótulos que, nos livros de teste, nunca preencheria nada seria código antecipado. |
+
+### 3. Construção
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Entidades, armazenamento em disco atrás de interface, migration `Biblioteca` | Claude | Nome do arquivo derivado de GUIDs: um nome enviado nunca vira caminho. |
+| Processador em segundo plano com fila na tabela (`FOR UPDATE SKIP LOCKED`), retomada ao iniciar, limite de 3 tentativas e sinal para acordar no envio | Claude | Uma exceção não tratada num `BackgroundService` derruba a API inteira, por isso o laço captura tudo. |
+| Endpoints com filtro por mestre em toda consulta, assinatura `%PDF-`, limites de tamanho e de quantidade | Claude | Livro de outro mestre responde 404, não 403. |
+| Contrato: enums como texto e `JsonNumberHandling.Strict` | Claude | Sem isso, todo número virava `number \| string` no cliente gerado. |
+| Angular: `AreaLogada`, biblioteca com Signal Forms e *polling*, leitor com `resource()` | Claude | `resource()` conferido como estável (`@publicApi 22.0`) antes de usar. |
+| Testes: 20 unitários, 14 de integração e 18 no Angular; PDFs gerados em memória | Claude | |
+| Teste de mutação: sem o filtro por mestre, o teste de isolamento falha | Claude | |
+
+### 4. Conferência
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| No navegador: cadastro de uma conta de teste (`biblioteca-teste@exemplo.com`, criada no banco local), envio de um PDF próprio, leitor, página sem texto, tag HTML exibida como texto, exclusão, celular e tema escuro | Claude | |
+| Os 4 livros reais enviados pela API com nomes genéricos; medidos só números (páginas, tempo, acentos, glifos suspeitos, palavras grudadas, memória) | Claude | Nenhum texto de livro entrou na conversa. Os números estão em [fatia-2.md](fatia-2.md). |
+
+Registro honesto:
+
+- Erro do Claude: três vezes o *heredoc* do Git Bash perdeu uma barra invertida (`'\\'` virou `'\'` e `\a` virou um caractere de controle no README). A compilação pegou duas vezes, e uma varredura de caracteres de controle confirmou que nenhum ficou. Arquivos com barra invertida passaram a ser escritos pela ferramenta de edição.
+- Erro do Claude: o primeiro teste de CSRF usava um cliente sem sessão, que receberia 401 de qualquer jeito. Ele passava sem provar nada e foi reescrito com um mestre logado.
+- Erro do Claude: com o título vazio, o erro "escolha um arquivo" nunca aparecia. Um teste mostrou o defeito, que foi corrigido.
+- Erro do Claude: os campos ultrapassavam o painel. A captura de tela mostrou o defeito, que foi corrigido.
+- Erro do Claude: foram criados dois convites de teste em vez de um; o que sobrou expira em 7 dias.
+- O curl do Windows não lê caminhos `/c/...` do Git Bash, por isso o envio dos livros reais foi refeito com `cygpath`.
+
+### 5. Envio
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Commit e push** | Autor | |
+| Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros), commit e push | Claude, a pedido do autor | |

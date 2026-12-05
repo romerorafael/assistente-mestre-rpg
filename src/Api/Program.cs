@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Infraestrutura;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +20,14 @@ builder.Services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = co
     }
 });
 builder.Services.AddValidation();
+// Enums viram texto no JSON ("Concluido" em vez de 2): o contrato fica legível e o
+// cliente Angular gerado recebe um tipo com os valores possíveis. Números só como
+// números: o padrão da web aceita "12" e faria o contrato dizer "number | string".
+builder.Services.ConfigureHttpJsonOptions(opcoes =>
+{
+    opcoes.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    opcoes.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
 // 3.1 em vez do padrão 3.2: o gerador do cliente Angular ainda não lê a 3.2.
 builder.Services.AddOpenApi(opcoes => opcoes.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
 
@@ -28,6 +38,7 @@ builder.Services.AddDbContext<AppDbContext>((services, options) => options
     .UseSnakeCaseNamingConvention());
 
 builder.Services.AddContas();
+builder.Services.AddBiblioteca();
 builder.Services.AddProtecaoCsrf();
 
 var app = builder.Build();
@@ -64,6 +75,7 @@ app.UseRateLimiter();
 
 var api = app.MapGroup("/api").ValidarCsrf();
 api.MapContas();
+api.MapBiblioteca();
 
 // Rotas do Angular (/entrar, /cadastro...) devolvem index.html; /api/* nunca.
 app.MapFallbackToFile("{*caminho:regex(^(?!api/).*$)}", "index.html");

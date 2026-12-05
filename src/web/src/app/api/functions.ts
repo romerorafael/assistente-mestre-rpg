@@ -11,3 +11,13 @@ export type { ApiContasLogoutPost$Params as ApiContasLogoutPost$Params } from '.
 export { apiContasLogoutPost as apiContasLogoutPost } from './fn/contas/api-contas-logout-post';
 export type { ApiContasEuGet$Params as ApiContasEuGet$Params } from './fn/contas/api-contas-eu-get';
 export { apiContasEuGet as apiContasEuGet } from './fn/contas/api-contas-eu-get';
+export type { ApiLivrosGet$Params as ApiLivrosGet$Params } from './fn/biblioteca/api-livros-get';
+export { apiLivrosGet as apiLivrosGet } from './fn/biblioteca/api-livros-get';
+export type { ApiLivrosPost$Params as ApiLivrosPost$Params } from './fn/biblioteca/api-livros-post';
+export { apiLivrosPost as apiLivrosPost } from './fn/biblioteca/api-livros-post';
+export type { ApiLivrosIdGet$Params as ApiLivrosIdGet$Params } from './fn/biblioteca/api-livros-id-get';
+export { apiLivrosIdGet as apiLivrosIdGet } from './fn/biblioteca/api-livros-id-get';
+export type { ApiLivrosIdDelete$Params as ApiLivrosIdDelete$Params } from './fn/biblioteca/api-livros-id-delete';
+export { apiLivrosIdDelete as apiLivrosIdDelete } from './fn/biblioteca/api-livros-id-delete';
+export type { ApiLivrosIdPaginasNumeroGet$Params as ApiLivrosIdPaginasNumeroGet$Params } from './fn/biblioteca/api-livros-id-paginas-numero-get';
+export { apiLivrosIdPaginasNumeroGet as apiLivrosIdPaginasNumeroGet } from './fn/biblioteca/api-livros-id-paginas-numero-get';

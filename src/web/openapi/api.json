@@ -109,6 +109,169 @@
           }
         }
       }
+    },
+    "/api/livros": {
+      "post": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "Envia um PDF para a biblioteca; o texto é extraído em segundo plano.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvioDeLivro"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivroResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "Livros do mestre logado, com a situação do processamento.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LivroResposta"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/livros/{id}": {
+      "get": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "Um livro e as páginas sem texto.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivroDetalheResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "Exclui o livro, o texto e o arquivo.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/livros/{id}/paginas/{numero}": {
+      "get": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "Texto de uma página do PDF.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -135,6 +298,49 @@
           }
         }
       },
+      "EnvioDeLivro": {
+        "required": [
+          "arquivo",
+          "titulo",
+          "idioma"
+        ],
+        "type": "object",
+        "properties": {
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            ]
+          },
+          "titulo": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "sistema": {
+            "maxLength": 100,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "edicao": {
+            "maxLength": 50,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idioma": {
+            "maxLength": 20,
+            "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+            "type": "string"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -151,11 +357,9 @@
             ]
           },
           "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -182,6 +386,119 @@
           }
         }
       },
+      "IFormFile": {
+        "type": [
+          "null",
+          "string"
+        ],
+        "format": "binary"
+      },
+      "LivroDetalheResposta": {
+        "required": [
+          "livro",
+          "numerosSemTexto"
+        ],
+        "type": "object",
+        "properties": {
+          "livro": {
+            "$ref": "#/components/schemas/LivroResposta"
+          },
+          "numerosSemTexto": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "LivroResposta": {
+        "required": [
+          "id",
+          "titulo",
+          "sistema",
+          "edicao",
+          "idioma",
+          "nomeArquivo",
+          "tamanhoBytes",
+          "situacao",
+          "erro",
+          "totalPaginas",
+          "paginasSemTexto",
+          "pareceEscaneado",
+          "enviadoEm",
+          "processadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "sistema": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "edicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idioma": {
+            "type": "string"
+          },
+          "nomeArquivo": {
+            "type": "string"
+          },
+          "tamanhoBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoLivro"
+          },
+          "erro": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalPaginas": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "paginasSemTexto": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pareceEscaneado": {
+            "type": "boolean"
+          },
+          "enviadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processadoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "LoginRequisicao": {
         "required": [
           "email",
@@ -198,6 +515,46 @@
             "type": "string"
           }
         }
+      },
+      "PaginaResposta": {
+        "required": [
+          "numero",
+          "numeroImpresso",
+          "texto",
+          "temTexto",
+          "totalPaginas"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "numeroImpresso": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texto": {
+            "type": "string"
+          },
+          "temTexto": {
+            "type": "boolean"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SituacaoLivro": {
+        "enum": [
+          "Pendente",
+          "Processando",
+          "Concluido",
+          "Falhou"
+        ]
       },
       "UsuarioResposta": {
         "required": [
@@ -218,6 +575,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Biblioteca"
+    },
     {
       "name": "Contas"
     },

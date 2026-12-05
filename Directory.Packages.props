@@ -11,6 +11,7 @@
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <!-- Testes -->
     <!-- O dotnet test usa o Microsoft Testing Platform (global.json): sem Test.Sdk nem runner.visualstudio. -->
     <PackageVersion Include="xunit.v3" Version="4.0.4" />    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />

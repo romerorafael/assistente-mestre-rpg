@@ -1,0 +1,144 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { LivroResposta } from '../api/models';
+import { Biblioteca, INTERVALO_DE_ATUALIZACAO } from './biblioteca';
+import { BibliotecaDados } from './biblioteca-dados';
+import { livroDeTeste } from './livro-de-teste';
+
+describe('Biblioteca', () => {
+  let dados: {
+    listar: ReturnType<typeof vi.fn>;
+    enviar: ReturnType<typeof vi.fn>;
+    excluir: ReturnType<typeof vi.fn>;
+  };
+
+  async function renderizar(livros: LivroResposta[] = []) {
+    dados = {
+      listar: vi.fn().mockResolvedValue(livros),
+      enviar: vi.fn().mockResolvedValue(livroDeTeste({ situacao: 'Pendente' })),
+      excluir: vi.fn().mockResolvedValue(undefined),
+    };
+    TestBed.configureTestingModule({
+      imports: [Biblioteca],
+      providers: [
+        provideRouter([]),
+        { provide: BibliotecaDados, useValue: dados },
+        { provide: INTERVALO_DE_ATUALIZACAO, useValue: 10 },
+      ],
+    });
+    const fixture = TestBed.createComponent(Biblioteca);
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function escolherArquivo(elemento: HTMLElement, arquivo: File) {
+    const input = elemento.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [arquivo], configurable: true });
+    input.dispatchEvent(new Event('change'));
+  }
+
+  async function enviar(fixture: Awaited<ReturnType<typeof renderizar>>) {
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    return fixture.nativeElement.textContent as string;
+  }
+
+  const pdf = () => new File(['%PDF-1.7'], 'Livro Básico.pdf', { type: 'application/pdf' });
+
+  it('lista os livros com a situação, o aviso de escaneado e o link de leitura só quando pronto', async () => {
+    const fixture = await renderizar([
+      livroDeTeste({ id: 'a', titulo: 'Pronto', totalPaginas: 3 }),
+      livroDeTeste({ id: 'b', titulo: 'Escaneado', totalPaginas: 4, paginasSemTexto: 4, pareceEscaneado: true }),
+      livroDeTeste({ id: 'c', titulo: 'Quebrado', situacao: 'Falhou', erro: 'O PDF não tem páginas.' }),
+    ]);
+    const texto: string = fixture.nativeElement.textContent;
+    const links = [...fixture.nativeElement.querySelectorAll('a.botao')].map((a: HTMLAnchorElement) =>
+      a.getAttribute('href'),
+    );
+
+    expect(texto).toContain('3 páginas');
+    expect(texto).toContain('Parece escaneado: 4 de 4 páginas');
+    expect(texto).toContain('O PDF não tem páginas.');
+    expect(texto).toContain('Sistema aberto · Português (Brasil) · regras.pdf · 2 MB');
+    expect(links).toEqual(['/livros/a', '/livros/b']);
+  });
+
+  it('biblioteca vazia convida a enviar o primeiro PDF', async () => {
+    const fixture = await renderizar([]);
+
+    expect(fixture.nativeElement.textContent).toContain('Sua biblioteca está vazia.');
+  });
+
+  it('não envia sem arquivo nem com arquivo que não é PDF', async () => {
+    const fixture = await renderizar();
+
+    const semArquivo = await enviar(fixture);
+    escolherArquivo(fixture.nativeElement, new File(['x'], 'foto.png', { type: 'image/png' }));
+    await fixture.whenStable();
+    const naoPdf = fixture.nativeElement.textContent as string;
+
+    expect(dados.enviar).not.toHaveBeenCalled();
+    expect(semArquivo).toContain('Escolha um arquivo PDF.');
+    expect(naoPdf).toContain('O arquivo precisa ser um PDF.');
+  });
+
+  it('sugere o título pelo nome do arquivo, envia e recarrega a lista', async () => {
+    const fixture = await renderizar();
+    const arquivo = pdf();
+    escolherArquivo(fixture.nativeElement, arquivo);
+    await fixture.whenStable();
+    const titulo = fixture.nativeElement.querySelector('input[type=text]') as HTMLInputElement;
+
+    await enviar(fixture);
+
+    expect(dados.enviar).toHaveBeenCalledWith(arquivo, {
+      titulo: 'Livro Básico',
+      sistema: '',
+      edicao: '',
+      idioma: 'pt-BR',
+    });
+    expect(dados.listar).toHaveBeenCalledTimes(2);
+    expect(titulo.value).toBe(''); // formulário limpo para o próximo envio
+  });
+
+  it('mostra o erro da API fora do formulário, como o limite de livros', async () => {
+    const fixture = await renderizar();
+    dados.enviar.mockRejectedValueOnce(
+      new HttpErrorResponse({ status: 409, error: JSON.stringify({ title: 'Limite de 10 livros atingido.' }) }),
+    );
+    escolherArquivo(fixture.nativeElement, pdf());
+
+    const texto = await enviar(fixture);
+
+    expect(texto).toContain('Limite de 10 livros atingido.');
+  });
+
+  it('consulta de novo enquanto há livro em andamento e para quando termina', async () => {
+    const fixture = await renderizar([livroDeTeste({ situacao: 'Processando' })]);
+    dados.listar.mockResolvedValue([livroDeTeste()]);
+
+    await vi.waitFor(() => expect(dados.listar).toHaveBeenCalledTimes(2));
+    await new Promise((fim) => setTimeout(fim, 50)); // vários intervalos de 10 ms
+    await fixture.whenStable();
+
+    expect(dados.listar).toHaveBeenCalledTimes(2);
+    expect(fixture.nativeElement.textContent).toContain('10 páginas');
+  });
+
+  it('exclui só depois da confirmação', async () => {
+    const fixture = await renderizar([livroDeTeste({ id: 'a', titulo: 'Para apagar' })]);
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const botao = () => fixture.nativeElement.querySelector('.livro button') as HTMLButtonElement;
+
+    botao().click();
+    await fixture.whenStable();
+    expect(dados.excluir).not.toHaveBeenCalled();
+
+    botao().click();
+    await fixture.whenStable();
+    expect(confirmar).toHaveBeenCalledTimes(2);
+    expect(dados.excluir).toHaveBeenCalledWith('a');
+    expect(fixture.nativeElement.textContent).not.toContain('Para apagar');
+  });
+});

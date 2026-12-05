@@ -21,6 +21,7 @@
   --destaque-forte: #234a3f;
   --sobre-destaque: #f4f7f3;
   --erro: #b0261e;
+  --atencao: #8a5a00;
   --sombra: rgb(28 36 48 / 20%);
 
   --fonte-livro: 'Literata', Georgia, serif;
@@ -49,6 +50,7 @@
     --destaque-forte: #9ccbb9;
     --sobre-destaque: #10201b;
     --erro: #f2a49c;
+    --atencao: #e0b45c;
     --sombra: rgb(0 0 0 / 45%);
   }
 }
@@ -347,4 +349,212 @@ button,
     animation: none !important;
     transition: none !important;
   }
+}
+
+// --- Biblioteca ----------------------------------------------------------------
+
+.conteudo {
+  h2 {
+    margin: 0 0 1rem;
+    font-size: var(--t-2);
+  }
+
+  > section {
+    margin-top: 2.5rem;
+  }
+
+  .introducao {
+    max-width: 60ch;
+    color: var(--suave);
+  }
+}
+
+.painel {
+  padding: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+
+  @media (min-width: 40rem) {
+    padding: 1.75rem 2rem;
+  }
+
+  form {
+    max-width: none;
+    // Num grid, cada item tem min-width: auto; o input de arquivo é largo por natureza
+    // e esticaria a coluna para fora do painel.
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  label,
+  input,
+  select {
+    min-width: 0;
+  }
+}
+
+.campos-lado-a-lado {
+  display: grid;
+  gap: inherit;
+
+  @media (min-width: 40rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--suave);
+}
+
+select {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: var(--t-1);
+  color: var(--tinta);
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+}
+
+input[type='file'] {
+  padding: 0.5rem;
+  min-height: 44px;
+}
+
+.livros {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.livro {
+  padding: 1.25rem 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  // Lombada: a borda esquerda lembra o dorso do livro na estante.
+  border-left: 4px solid var(--destaque);
+  border-radius: var(--raio-controle);
+
+  h3 {
+    margin: 0;
+    font-family: var(--fonte-livro);
+    font-size: var(--t-2);
+    font-weight: 600;
+  }
+
+  .detalhes {
+    margin: 0.25rem 0 0;
+    font-size: var(--t-0);
+    color: var(--suave);
+    overflow-wrap: anywhere;
+  }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+}
+
+.livro-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.selo {
+  padding: 0.125rem 0.625rem;
+  font-size: var(--t-0);
+  white-space: nowrap;
+  color: var(--suave);
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+
+  &[data-tom='atencao'] {
+    color: var(--atencao);
+    border-color: currentcolor;
+  }
+
+  &[data-tom='erro'] {
+    color: var(--erro);
+    border-color: currentcolor;
+  }
+}
+
+.aviso {
+  margin: 0.75rem 0 0;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--t-0);
+  background: var(--campo);
+  border-left: 3px solid var(--linha);
+  border-radius: 0 var(--raio-controle) var(--raio-controle) 0;
+
+  &[data-tom='atencao'] {
+    border-left-color: var(--atencao);
+  }
+
+  &[data-tom='erro'] {
+    color: var(--erro);
+    border-left-color: var(--erro);
+  }
+}
+
+.vazio {
+  color: var(--suave);
+}
+
+// --- Leitor --------------------------------------------------------------------
+
+.voltar {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: var(--t-0);
+}
+
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+
+  .ir-para {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 0.5rem;
+    max-width: none;
+
+    input {
+      width: 6rem;
+    }
+
+    span {
+      padding-bottom: 0.75rem;
+      color: var(--suave);
+    }
+  }
+}
+
+.texto-da-pagina {
+  margin-top: 1rem;
+  padding: 1.5rem;
+  font-family: var(--fonte-livro);
+  font-size: var(--t-1);
+  line-height: 1.6;
+  // Mantém as quebras de linha da extração; o texto é dado, nunca HTML.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
 }

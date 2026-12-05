@@ -2,7 +2,7 @@
 
 Assistente web com IA local que consulta os livros do mestre e o estado da campanha para ajudar a preparar e conduzir sessões. Auxilia, não substitui. Tudo roda no notebook, com custo zero.
 
-Documentação: [discovery](docs/discovery.md), [domínio](docs/domain.md), [decisões (ADRs)](docs/adr/) e resultados das fatias ([0](docs/fatia-0.md), [1](docs/fatia-1.md)).
+Documentação: [discovery](docs/discovery.md), [domínio](docs/domain.md), [decisões (ADRs)](docs/adr/) e resultados das fatias ([0](docs/fatia-0.md), [1](docs/fatia-1.md), [2](docs/fatia-2.md)).
 
 ## Requisitos
 
@@ -37,6 +37,10 @@ dotnet run --project src/Api -- convite criar email@exemplo.com
 ```
 
 O comando mostra um link de uso único, válido por 7 dias (`--dias N` muda a validade).
+
+## Onde ficam os livros
+
+Os PDFs enviados ficam fora do repositório, em `%LOCALAPPDATA%\AssistenteMestre\arquivos` (ou na pasta de `Biblioteca:PastaArquivos` no `appsettings.Local.json`), com nomes gerados. O texto extraído fica no banco. O backup precisa das duas coisas: o volume do banco e essa pasta.
 
 ## Testes
 

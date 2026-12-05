@@ -1,3 +1,4 @@
+using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Contas;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -13,6 +14,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityUserContext<Usuario, Guid>(options)
 {
     public DbSet<Convite> Convites => Set<Convite>();
+    public DbSet<Livro> Livros => Set<Livro>();
+    public DbSet<PaginaDoLivro> Paginas => Set<PaginaDoLivro>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -30,6 +33,32 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             convite.Property(c => c.Email).HasMaxLength(Convite.TamanhoMaximoEmail);
             convite.Property(c => c.TokenHash).HasMaxLength(64);
             convite.HasIndex(c => c.TokenHash).IsUnique();
+        });
+
+        builder.Entity<Livro>(livro =>
+        {
+            livro.ToTable("livros");
+            livro.HasKey(l => l.Id);
+            // Excluir a conta exclui os livros (o arquivo em disco é tratado à parte).
+            livro.HasOne<Usuario>().WithMany().HasForeignKey(l => l.MestreId).OnDelete(DeleteBehavior.Cascade);
+            livro.Property(l => l.Titulo).HasMaxLength(Livro.TamanhoMaximoTitulo);
+            livro.Property(l => l.Sistema).HasMaxLength(Livro.TamanhoMaximoSistema);
+            livro.Property(l => l.Edicao).HasMaxLength(Livro.TamanhoMaximoEdicao);
+            livro.Property(l => l.Idioma).HasMaxLength(Livro.TamanhoMaximoIdioma);
+            livro.Property(l => l.NomeArquivo).HasMaxLength(Livro.TamanhoMaximoNomeArquivo);
+            livro.Property(l => l.Erro).HasMaxLength(Livro.TamanhoMaximoErro);
+            // Texto em vez de número: a consulta da fila fica legível, e reordenar o enum não corrompe dados.
+            livro.Property(l => l.Situacao).HasConversion<string>().HasMaxLength(20);
+            livro.HasIndex(l => new { l.MestreId, l.EnviadoEm });
+            livro.HasIndex(l => new { l.Situacao, l.EnviadoEm });
+        });
+
+        builder.Entity<PaginaDoLivro>(pagina =>
+        {
+            pagina.ToTable("paginas");
+            pagina.HasKey(p => new { p.LivroId, p.Numero });
+            pagina.HasOne<Livro>().WithMany().HasForeignKey(p => p.LivroId).OnDelete(DeleteBehavior.Cascade);
+            pagina.Property(p => p.NumeroImpresso).HasMaxLength(PaginaDoLivro.TamanhoMaximoNumeroImpresso);
         });
     }
 }

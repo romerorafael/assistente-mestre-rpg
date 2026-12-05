@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204231720_Inicial";
+    public override string LastMigrationId => "20261205151925_Biblioteca";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,122 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.Livro", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Edicao")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("edicao");
+
+                b.Property<DateTimeOffset>("EnviadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("enviado_em");
+
+                b.Property<string>("Erro")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("erro");
+
+                b.Property<string>("Idioma")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("idioma");
+
+                b.Property<Guid>("MestreId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mestre_id");
+
+                b.Property<string>("NomeArquivo")
+                    .IsRequired()
+                    .HasMaxLength(260)
+                    .HasColumnType("character varying(260)")
+                    .HasColumnName("nome_arquivo");
+
+                b.Property<int?>("PaginasSemTexto")
+                    .HasColumnType("integer")
+                    .HasColumnName("paginas_sem_texto");
+
+                b.Property<DateTimeOffset?>("ProcessadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("processado_em");
+
+                b.Property<string>("Sistema")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("sistema");
+
+                b.Property<string>("Situacao")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("situacao");
+
+                b.Property<long>("TamanhoBytes")
+                    .HasColumnType("bigint")
+                    .HasColumnName("tamanho_bytes");
+
+                b.Property<int>("Tentativas")
+                    .HasColumnType("integer")
+                    .HasColumnName("tentativas");
+
+                b.Property<string>("Titulo")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("titulo");
+
+                b.Property<int?>("TotalPaginas")
+                    .HasColumnType("integer")
+                    .HasColumnName("total_paginas");
+
+                b.HasKey("Id")
+                    .HasName("pk_livros");
+
+                b.HasIndex("MestreId", "EnviadoEm")
+                    .HasDatabaseName("ix_livros_mestre_id_enviado_em");
+
+                b.HasIndex("Situacao", "EnviadoEm")
+                    .HasDatabaseName("ix_livros_situacao_enviado_em");
+
+                b.ToTable("livros");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.PaginaDoLivro", b =>
+            {
+                b.Property<Guid>("LivroId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("livro_id");
+
+                b.Property<int>("Numero")
+                    .HasColumnType("integer")
+                    .HasColumnName("numero");
+
+                b.Property<string>("NumeroImpresso")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("numero_impresso");
+
+                b.Property<bool>("TemTexto")
+                    .HasColumnType("boolean")
+                    .HasColumnName("tem_texto");
+
+                b.Property<string>("Texto")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("texto");
+
+                b.HasKey("LivroId", "Numero")
+                    .HasName("pk_paginas");
+
+                b.ToTable("paginas");
+            });
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.Contas.Convite", b =>
             {
@@ -228,6 +344,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_usuario_tokens");
 
                 b.ToTable("usuario_tokens");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.Livro", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("MestreId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_livros_usuarios_mestre_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.PaginaDoLivro", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Biblioteca.Livro", null)
+                    .WithMany()
+                    .HasForeignKey("LivroId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_paginas_livros_livro_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

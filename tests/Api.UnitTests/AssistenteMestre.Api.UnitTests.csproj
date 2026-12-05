@@ -18,4 +18,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Gerador de PDFs compartilhado entre os projetos de teste. -->
+  <ItemGroup>
+    <Compile Include="..\Comum\PdfDeTeste.cs" Link="Comum\PdfDeTeste.cs" />
+  </ItemGroup>
+
 </Project>
