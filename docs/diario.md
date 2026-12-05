@@ -160,3 +160,28 @@ Registro honesto:
 
 - Erro do Claude: durante a auditoria, ele exibiu o conteúdo de `appsettings.Local.json`, com a senha local do banco. O arquivo não é versionado e não saiu da máquina pelo Git, mas a senha passou pelo contexto da conversa. Por isso surgiram a regra e o bloqueio de leitura. Recomendação: trocar a senha local.
 - O bloqueio vale para a ferramenta de leitura do Claude. Comandos de terminal ainda conseguem ler esses arquivos, e é a regra do CLAUDE.md que cobre esse caso.
+
+---
+
+## Perguntas e decisões antes da fatia 2 (4 e 5 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Vamos trabalhar com mensageria?** | Autor | |
+| Não: a ADR 0009 já descartou fila externa. O processamento roda em segundo plano na API, e o estado fica numa tabela no PostgreSQL para ser retomado após um reinício | Claude | Um broker seria mais uma peça para um único usuário. Se a API sofrer, o próximo passo é um *worker* separado lendo a mesma tabela, não um broker. |
+| **Rodar o Ollama em servidor externo numa etapa futura?** | Autor | |
+| Tecnicamente simples (interface da ADR 0006), mas contraria as ADRs 0006 e 0011 (custo zero e privacidade). Um PC próprio na rede de casa não fere as premissas. Nuvem exigiria uma ADR nova | Claude | Ficou sem decisão: primeiro medir se o gargalo é o hardware ou a qualidade do modelo. |
+| **Por que `src/` em vez das pastas `backend` e `frontend`?** | Autor | |
+| Mantida a estrutura `src/` + `tests/`; o autor apagou as pastas vazias | Autor | |
+| Subir API e front para ver no navegador; a pergunta de análise de uso do Angular foi recusada com `NG_CLI_ANALYTICS=false` | Claude, a pedido do autor | Privacidade: não enviar dados de uso a terceiros. |
+| O livro básico agora é digital, mas o sistema precisa aceitar PDFs de imagem de outros mestres | Autor | O livro de teste é só um exemplo. |
+| A fatia 2 detecta páginas sem texto, avisa o mestre e as deixa fora da consulta; o OCR fica na fatia 8. Discovery atualizado | Conjunto | O autor trouxe o requisito; o Claude propôs detectar agora e ler depois, para não juntar dois problemas difíceis numa fatia. |
+| **Guardar a página do PDF e a impressa, exibindo a do PDF** (ADR 0014) | Autor | A do PDF sempre existe; a impressa pode faltar ou estar errada. |
+| **Processamento em segundo plano na API**, como na ADR 0009 | Autor | |
+| **O armazenamento em disco funciona quando o sistema for publicado?** | Autor | |
+| Em parte: serve num servidor único com volume persistente, não em hospedagem com disco efêmero ou várias instâncias. Propostas: uma interface pequena de armazenamento com a implementação em disco, arquivo salvo com nome gerado (GUID) e o nome original só no banco, pasta por mestre, `FOR UPDATE SKIP LOCKED` na tabela de status e limites de upload | Claude | Deixar a porta aberta sem antecipar código. Os detalhes entram no plano da fatia 2. |
+
+Registro honesto:
+
+- O pedido de usar as pastas `backend` e `frontend` não estava registrado em nenhum documento e não foi seguido na fatia 1. Não foi possível saber se ele se perdeu entre as sessões ou foi ignorado.
+- O "não" do autor durante a subida dos servidores ficou sem contexto; o Claude parou e perguntou em vez de adivinhar.

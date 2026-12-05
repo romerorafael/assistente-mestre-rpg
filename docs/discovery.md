@@ -84,7 +84,9 @@ Portfólio: GitHub, documentação, testes, integração contínua e vídeo com 
 | 7 | Encerramento | Resumo vira atualizações aprovadas |
 | 8 | Arquivos difíceis | Livros escaneados e fichas DOCX/PDF |
 
-O MVP são as fatias 0 a 7. A 8 continua no escopo. Se o livro básico for escaneado, sua leitura sobe para a fatia 2. Uma fatia só começa quando a anterior está testada e commitada, sem código antecipado.
+O MVP são as fatias 0 a 7. A 8 continua no escopo. A fatia 2 detecta páginas sem texto, avisa o mestre que o PDF parece escaneado e deixa essas páginas fora da consulta; a leitura por OCR fica na fatia 8. Uma fatia só começa quando a anterior está testada e commitada, sem código antecipado.
+
+> Até 2026-12-05 a regra era: se o livro básico for escaneado, sua leitura sobe para a fatia 2. Ela mudou porque o livro de teste passou a ser digital. Mesmo assim, o sistema continua precisando tratar PDFs de imagem enviados por outros mestres.
 
 **Depois:** cadastro aberto, login com Google pelo Identity (sem Firebase), hospedagem pública, foto de ficha e histórico de fichas.
 
@@ -99,6 +101,6 @@ O MVP são as fatias 0 a 7. A 8 continua no escopo. Se o livro básico for escan
 
 ## Perguntas em aberto
 
-- Os PDFs usados no primeiro teste têm texto selecionável? (muda só a ordem das fatias)
+- ~~Os PDFs usados no primeiro teste têm texto selecionável?~~ Sim: o livro básico, antes escaneado, passou a ser digital (2026-12-05).
 - Qual modelo usar (fatia 0)?
 - Para ambientações reais, basta o conhecimento do modelo ou haverá busca na web?
