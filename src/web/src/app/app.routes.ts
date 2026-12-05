@@ -17,5 +17,9 @@ export const routes: Routes = [
     canActivate: [somenteAnonimo],
     loadComponent: () => import('./contas/cadastro/cadastro').then((m) => m.Cadastro),
   },
+  {
+    path: 'indisponivel',
+    loadComponent: () => import('./contas/indisponivel/indisponivel').then((m) => m.Indisponivel),
+  },
   { path: '**', redirectTo: '' },
 ];

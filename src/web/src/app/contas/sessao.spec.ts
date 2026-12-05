@@ -30,6 +30,17 @@ describe('Sessao', () => {
     expect(sessao.logado()).toBe(false);
   });
 
+  it('depois de uma falha que não é 401, consulta a API de novo na próxima vez', async () => {
+    const primeira = sessao.garantirCarregada();
+    (await proxima('GET', '/api/contas/eu')).flush(null, { status: 500, statusText: 'Erro' });
+    await expect(primeira).rejects.toBeTruthy();
+
+    const segunda = sessao.garantirCarregada();
+    (await proxima('GET', '/api/contas/eu')).flush({ id: '1', email: 'mestre@exemplo.com' });
+
+    expect((await segunda)?.email).toBe('mestre@exemplo.com');
+  });
+
   it('consulta a API só uma vez', async () => {
     const primeira = sessao.garantirCarregada();
     (await proxima('GET', '/api/contas/eu')).flush({ id: '1', email: 'mestre@exemplo.com' });

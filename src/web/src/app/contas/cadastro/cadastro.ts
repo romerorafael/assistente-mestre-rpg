@@ -2,6 +2,7 @@ import { Component, inject, input, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, minLength, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ErrosDoCampo, errosDaSubmissao } from '../erros-do-formulario';
+import { MolduraDeConta } from '../moldura-de-conta';
 import { Sessao } from '../sessao';
 
 /** Tamanho mínimo exigido pela API (ContasServicos.cs). */
@@ -9,17 +10,17 @@ const TAMANHO_MINIMO_SENHA = 10;
 
 @Component({
   selector: 'app-cadastro',
-  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink],
+  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, MolduraDeConta],
   template: `
-    <main class="cartao">
+    <app-moldura-de-conta>
       <h1>Criar conta</h1>
       @if (!convite()) {
         <p class="erro" role="alert">
           O cadastro precisa de um link de convite. Peça um ao administrador.
         </p>
       } @else if (concluido()) {
-        <p>Conta criada.</p>
-        <a routerLink="/entrar">Entrar</a>
+        <p class="confirmacao">Conta criada. Agora é só entrar com o e-mail e a senha.</p>
+        <a class="botao" routerLink="/entrar">Entrar</a>
       } @else {
         <form [formRoot]="formulario">
           <label>
@@ -40,7 +41,7 @@ const TAMANHO_MINIMO_SENHA = 10;
           </button>
         </form>
       }
-    </main>
+    </app-moldura-de-conta>
   `,
 })
 export class Cadastro {

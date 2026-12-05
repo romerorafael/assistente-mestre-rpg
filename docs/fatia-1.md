@@ -26,7 +26,7 @@ Situação: **concluída em 2026-12-04**, com o CI aprovado no GitHub na primeir
 |---|---|---|
 | Unitários .NET (regras do convite) | 14 | cerca de 2 s |
 | Integração .NET (Testcontainers + PostgreSQL real) | 18 | cerca de 11 a 18 s |
-| Angular (Vitest: sessão, guardas, erros e os dois formulários renderizados) | 22 | cerca de 3 s |
+| Angular (Vitest: sessão, guardas, erros, os dois formulários e a tela de servidor indisponível) | 29 | cerca de 3 s |
 
 A integração cobre: cadastro e login completos, reuso de convite, **cinco cadastros simultâneos com o mesmo convite criando uma só conta**, convite expirado ou de outro e-mail, rollback quando a senha é recusada, CSRF ausente e token de outra identidade, bloqueio após 5 erros, logout, atributos do cookie e o Angular servido pela API.
 
@@ -72,7 +72,20 @@ Medida em 2026-12-04 com Docker, PostgreSQL, API, `ng serve`, o app do Claude e 
 - Exclusão de conta fica para quando houver dados do mestre (fatias 2 e 4).
 - O isolamento por mestre começa na fatia 2, com o primeiro dado que pertence a alguém.
 
+
+## Identidade visual (fechamento)
+
+Feita com a skill frontend-design. O registro de quem decidiu o quê está na seção 8 do [diario.md](diario.md).
+
+- **Cor:** papel mineral `#E8EBE5`, superfície `#FBFCFA`, tinta azul-ardósia `#1C2430` e destaque verdete `#2F5D50`, com modo escuro automático (`prefers-color-scheme`).
+- **Tipografia:** Literata nos títulos e Atkinson Hyperlegible na interface. São pacotes `@fontsource` com versão fixa e licença OFL, empacotados no build. Só o subconjunto `latin` é usado, e ele cobre os acentos do português. Funciona sem internet (ADR 0011).
+- **Elemento marcante:** a fita marcadora de página, no cartão das telas de conta e na marca do cabeçalho. Tem uma só animação, desativada quando o sistema pede menos movimento.
+- **Estrutura:** `MolduraDeConta` reúne a apresentação comum ao login e ao cadastro. Os estilos continuam globais em `styles.scss`, com os tokens em variáveis CSS.
+- **Acessibilidade:** foco visível, campos e botões com 44 px de altura e borda vermelha no campo com erro.
+- **Conferência:** testes do Angular passando. No navegador, desktop (1280 px) e celular (375 px), nos temas claro e escuro, com o fluxo convite → cadastro → login → início.
+
 ## Pendente
 
 - ~~Primeira execução do CI no GitHub~~: aprovada em 2026-12-04, nos dois jobs (API e Web).
 - Medir a memória com a IDE aberta.
+- ~~Tela em branco quando `/api/contas/eu` falha com um erro diferente de 401~~: corrigido em 2026-12-04. As guardas levam a uma tela de servidor indisponível, que guarda a URL pedida (inclusive o link de convite) e volta para ela em "Tentar de novo".

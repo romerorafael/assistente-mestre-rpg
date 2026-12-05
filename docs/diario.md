@@ -106,3 +106,35 @@ Todos foram encontrados pelo Claude ao testar e corrigidos antes do commit. O re
 | Conferência do CI na aba Actions (aprovado na primeira execução) | Autor |
 
 Pendente: medir a memória com a IDE aberta.
+
+### 8. Identidade visual
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Refatorar o front com a skill frontend-design para fechar a fatia 1** | Autor | |
+| Crítica do estilo anterior: creme com vinho e sombra cinza padrão, a combinação que a skill aponta como visual genérico | Claude | Partir do que existia, não de uma tela em branco. |
+| Restrições do projeto aplicadas ao design: fontes servidas localmente, sem CDN (ADR 0011), e nada de pergaminho ou fantasia medieval, porque o código não pode ser de um RPG específico | Claude | O design também precisa respeitar as ADRs e as regras. |
+| Direção proposta: papel mineral e tinta azul-ardósia, destaque verdete, Literata nos títulos e Atkinson Hyperlegible na interface, e modo escuro automático para a mesa à noite | Claude | Cada escolha tem relação com o uso real: livros consultados com pouca luz. |
+| Um único elemento marcante: a fita marcadora de página, no cartão de entrada e na marca do cabeçalho, com uma só animação (desativada com "reduzir movimento") | Claude | É o objeto que marca uma regra no livro durante o jogo; o resto fica contido. |
+| Moldura comum às telas de conta (`MolduraDeConta`), para não duplicar a apresentação | Claude | |
+| Conferência no navegador: desktop e celular, claro e escuro, fluxo completo com um convite de teste (`design-teste@exemplo.com`, criado no banco local) | Claude | |
+
+Registro honesto:
+
+- A primeira tentativa de abrir a API direto por HTTP deu erro 500, porque o antiforgery exige HTTPS. Isso é o comportamento esperado. O teste foi refeito pelo `ng serve` com proxy, como na fatia 1.
+- Esse erro revelou um defeito anterior a esta etapa: quando `/api/contas/eu` falha com algo diferente de 401, a guarda de rota relança o erro e a tela fica em branco, sem mensagem.
+- Nas capturas do navegador do app, a fita apareceu duas vezes "no meio da descida". O DOM mostrou que a animação tinha terminado: era só o momento da captura, não um defeito.
+- Erro do Claude: um `python -` sobrou por engano no fim do comando que gravou esta seção. Ele ficou esperando entrada e foi encerrado. O texto já tinha sido gravado e nenhum arquivo foi afetado.
+
+### 9. Tela em branco quando a API falha
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Defeito encontrado na etapa visual: um erro diferente de 401 em `/api/contas/eu` cancelava a navegação e deixava a tela em branco | Claude | |
+| **Corrigir agora** | Autor | |
+| As guardas desviam para `/indisponivel`, com a URL pedida em `?voltar=` | Claude | Se a API estiver fora quando o convidado abrir o link, a URL guardada evita perder o convite, que não pode ser exibido de novo. |
+| "Tentar de novo" navega dentro do app, sem recarregar; só aceita caminhos internos (`/…`, nunca `//…`) | Claude | A sessão continua "não consultada" após a falha, então a guarda pergunta à API outra vez. O filtro evita um redirecionamento aberto. |
+| Sete testes novos (29 no total). Teste de mutação: com a guarda antiga, os dois testes das guardas falham | Claude | Um teste só prova a correção se falhar sem ela. |
+| Conferência no navegador: API desligada, link de convite, API ligada, "Tentar de novo" → volta ao cadastro com o convite | Claude | |
+
+Registro honesto: por hábito, rodei mais um `python3 --version` sem necessidade. Ele só mostrou a versão já instalada (3.15.2).

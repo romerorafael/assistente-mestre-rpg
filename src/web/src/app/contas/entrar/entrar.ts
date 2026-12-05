@@ -2,14 +2,15 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ErrosDoCampo, errosDaSubmissao } from '../erros-do-formulario';
+import { MolduraDeConta } from '../moldura-de-conta';
 import { Sessao } from '../sessao';
 
 @Component({
   selector: 'app-entrar',
-  imports: [FormRoot, FormField, ErrosDoCampo],
+  imports: [FormRoot, FormField, ErrosDoCampo, MolduraDeConta],
   template: `
-    <main class="cartao">
-      <h1>Assistente do Mestre</h1>
+    <app-moldura-de-conta>
+      <h1>Entrar</h1>
       <form [formRoot]="formulario">
         <label>
           E-mail
@@ -28,8 +29,8 @@ import { Sessao } from '../sessao';
           {{ formulario().submitting() ? 'Entrando...' : 'Entrar' }}
         </button>
       </form>
-      <p class="dica">O cadastro é feito por convite.</p>
-    </main>
+      <p class="dica">Não tem conta? O cadastro é feito por convite.</p>
+    </app-moldura-de-conta>
   `,
 })
 export class Entrar {

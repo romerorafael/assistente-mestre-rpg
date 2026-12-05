@@ -1,104 +1,350 @@
-// Estilo mínimo e global; cada fatia acrescenta o que precisar.
+// Estilo global. A identidade visual é genérica de propósito: nada de um RPG ou cenário.
+//
+// Direção: o mestre consulta livros na mesa, muitas vezes com pouca luz.
+// - Papel mineral e tinta azul-ardósia, com modo escuro automático para jogar à noite.
+// - Destaque verdete (bronze oxidado, de encadernação), usado em ações e na marca.
+// - Literata (feita para leitura de livros) nos títulos; Atkinson Hyperlegible
+//   (feita para legibilidade) na interface. Ambas OFL e servidas localmente (ADR 0011).
+// - Um só elemento marcante: a fita marcadora de página (.fita), o objeto usado para
+//   marcar uma regra no livro durante o jogo. O resto fica contido.
+
 :root {
-  --cor-fundo: #f5f3ef;
-  --cor-superficie: #ffffff;
-  --cor-texto: #1f1d1a;
-  --cor-suave: #6b665e;
-  --cor-destaque: #7a2e2e;
-  --cor-erro: #a11d1d;
-  --raio: 8px;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--cor-texto);
-  background: var(--cor-fundo);
+  color-scheme: light dark;
+
+  --papel: #e8ebe5;
+  --superficie: #fbfcfa;
+  --campo: #f3f5f1;
+  --linha: #c8cec6;
+  --tinta: #1c2430;
+  --suave: #56606b;
+  --destaque: #2f5d50;
+  --destaque-forte: #234a3f;
+  --sobre-destaque: #f4f7f3;
+  --erro: #b0261e;
+  --sombra: rgb(28 36 48 / 20%);
+
+  --fonte-livro: 'Literata', Georgia, serif;
+  --fonte-interface: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  // Escala modular de razão 1,25 a partir de 1rem.
+  --t-0: 0.875rem;
+  --t-1: 1rem;
+  --t-2: 1.25rem;
+  --t-3: 1.5625rem;
+  --t-4: clamp(2.25rem, 1.4rem + 3.4vw, 3.5rem);
+
+  --raio-cartao: 10px;
+  --raio-controle: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: #141a21;
+    --superficie: #1c242d;
+    --campo: #232c36;
+    --linha: #36424e;
+    --tinta: #e3e7e1;
+    --suave: #9aa4ad;
+    --destaque: #7fb8a4;
+    --destaque-forte: #9ccbb9;
+    --sobre-destaque: #10201b;
+    --erro: #f2a49c;
+    --sombra: rgb(0 0 0 / 45%);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--fonte-interface);
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--papel);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  min-height: 100dvh;
 }
 
-h1 {
-  font-size: 1.5rem;
+h1,
+h2 {
+  font-family: var(--fonte-livro);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
   margin: 0 0 1.5rem;
 }
 
-.cartao {
-  max-width: 24rem;
-  margin: 10vh auto;
-  padding: 2rem;
-  background: var(--cor-superficie);
-  border-radius: var(--raio);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+h1 {
+  font-size: var(--t-3);
 }
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--destaque);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+// --- Formulários -------------------------------------------------------------
 
 form {
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 label {
   display: grid;
-  gap: 0.35rem;
-  font-size: 0.9rem;
+  gap: 0.375rem;
+  font-size: var(--t-0);
+  font-weight: 700;
 }
 
 input {
-  padding: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
   font: inherit;
-  border: 1px solid #c9c4bb;
-  border-radius: var(--raio);
+  font-size: var(--t-1);
+  font-weight: 400;
+  color: var(--tinta);
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+
+  &:focus-visible {
+    outline-offset: 0;
+    border-color: var(--destaque);
+  }
+
+  // O autopreenchimento do navegador ignora o tema; isto mantém o campo legível no escuro.
+  &:-webkit-autofill {
+    -webkit-text-fill-color: var(--tinta);
+    box-shadow: 0 0 0 100px var(--campo) inset;
+  }
 }
 
-button {
-  padding: 0.65rem 1rem;
+// Campo com erro visível (o componente ErrosDoCampo só mostra depois do toque).
+label:has(.erro) input {
+  border-color: var(--erro);
+}
+
+button,
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
   font: inherit;
-  color: #fff;
-  background: var(--cor-destaque);
-  border: 0;
-  border-radius: var(--raio);
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--sobre-destaque);
+  background: var(--destaque);
+  border: 1px solid transparent;
+  border-radius: var(--raio-controle);
   cursor: pointer;
 
+  &:hover {
+    background: var(--destaque-forte);
+  }
+
   &:disabled {
-    opacity: 0.6;
-    cursor: wait;
+    opacity: 0.65;
+    cursor: progress;
   }
 
   &.secundario {
-    padding: 0.35rem 0.75rem;
-    color: var(--cor-destaque);
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+    color: var(--tinta);
     background: transparent;
-    border: 1px solid var(--cor-destaque);
+    border-color: var(--linha);
+
+    &:hover {
+      border-color: var(--suave);
+    }
   }
 }
 
 .erro {
-  margin: 0;
-  color: var(--cor-erro);
+  font-size: var(--t-0);
+  font-weight: 400;
+  color: var(--erro);
+}
+
+.confirmacao {
+  margin-bottom: 1.25rem;
 }
 
 .dica {
-  margin: 1.5rem 0 0;
-  font-size: 0.85rem;
-  color: var(--cor-suave);
+  margin-top: 1.5rem;
+  font-size: var(--t-0);
+  color: var(--suave);
 }
+
+// --- Fita marcadora ----------------------------------------------------------
+
+.fita {
+  display: block;
+  width: 1.25rem;
+  height: 2.75rem;
+  background: var(--destaque);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+
+// --- Telas de conta (MolduraDeConta) -----------------------------------------
+
+.entrada {
+  display: grid;
+  gap: 2.5rem;
+  align-content: center;
+  min-height: 100dvh;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+
+  @media (min-width: 52rem) {
+    grid-template-columns: 1fr minmax(20rem, 25rem);
+    align-items: center;
+    gap: 4rem;
+    padding: 3rem 2rem;
+  }
+}
+
+.apresentacao {
+  .marca {
+    margin-bottom: 1.25rem;
+    font-family: var(--fonte-livro);
+    font-size: var(--t-4);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .promessa {
+    max-width: 34ch;
+    font-size: var(--t-2);
+    line-height: 1.45;
+    color: var(--suave);
+  }
+}
+
+.cartao {
+  position: relative;
+  padding: 2.5rem 1.5rem 2rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  box-shadow: 0 18px 40px -24px var(--sombra);
+
+  @media (min-width: 30rem) {
+    padding: 2.75rem 2.25rem 2.25rem;
+  }
+
+  // A fita sai da borda de cima, como de dentro de um livro fechado.
+  > .fita {
+    position: absolute;
+    top: -0.375rem;
+    right: 2rem;
+    animation: fita-desce 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+  }
+
+  h1 {
+    padding-right: 3rem;
+  }
+}
+
+@keyframes fita-desce {
+  from {
+    transform: translateY(-1.5rem);
+    clip-path: polygon(0 0, 100% 0, 100% 0, 50% 0, 0 0);
+  }
+}
+
+// --- Área logada ---------------------------------------------------------------
 
 .topo {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1.5rem;
-  background: var(--cor-superficie);
-  border-bottom: 1px solid #e2ddd4;
+  gap: 0.75rem 1.5rem;
+  padding: 0 1rem;
+  min-height: 4rem;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--linha);
 
-  span {
+  @media (min-width: 40rem) {
+    padding: 0 2rem;
+  }
+
+  .marca {
     display: flex;
-    gap: 1rem;
+    align-items: flex-start;
+    color: inherit;
+    text-decoration: none;
+    gap: 0.75rem;
+    align-self: stretch;
+    font-family: var(--fonte-livro);
+    font-size: var(--t-2);
+    font-weight: 600;
+
+    .fita {
+      width: 0.875rem;
+      height: 2.25rem;
+    }
+
+    span {
+      align-self: center;
+    }
+  }
+
+  .conta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     align-items: center;
-    color: var(--cor-suave);
+    font-size: var(--t-0);
+    color: var(--suave);
+    padding: 0.5rem 0;
   }
 }
 
 .conteudo {
-  max-width: 48rem;
-  margin: 2rem auto;
-  padding: 0 1.5rem;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+
+  @media (min-width: 40rem) {
+    padding: 4rem 2rem;
+  }
+
+  > p {
+    max-width: 60ch;
+    font-size: var(--t-2);
+    color: var(--suave);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
