@@ -138,3 +138,25 @@ Registro honesto:
 | Conferência no navegador: API desligada, link de convite, API ligada, "Tentar de novo" → volta ao cadastro com o convite | Claude | |
 
 Registro honesto: por hábito, rodei mais um `python3 --version` sem necessidade. Ele só mostrou a versão já instalada (3.15.2).
+
+---
+
+## Auditoria de privacidade (4 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Verificar se algum dado privado está sendo compartilhado e tornar isso prioridade alta** | Autor | |
+| Varredura de todo o histórico do Git: arquivos que já existiram, padrões de senha e token, e-mails, nomes, caminhos da máquina, livros | Claude | O que já foi enviado ao GitHub continua no histórico, mesmo que tenha sido apagado depois. |
+| Resultado: nenhum segredo, livro ou trecho de livro versionado; as senhas locais só existem em arquivos ignorados | Claude | Conferido comparando os valores com o histórico, sem exibi-los. |
+| Achado: os dois commits iniciais tinham o e-mail pessoal como autor; os demais usavam o e-mail `noreply` do GitHub | Claude | Reescrever o histórico é decisão do autor. |
+| **Reescrever o histórico** | Autor | |
+| `git filter-branch` trocou só os e-mails pessoais pelo `noreply`; conferido que conteúdo, datas e mensagens ficaram idênticos. Todos os hashes mudaram, e o envio exige `push --force` | Claude | Antes, um branch local de backup. Cópias, forks e caches que já existiam podem guardar o e-mail antigo. |
+| **Enviar com force push** | Autor | |
+| `git push --force-with-lease` preso ao hash que estava no GitHub; conferido no remoto que só há o e-mail `noreply`. O commit da identidade visual foi junto | Claude, a pedido do autor | O "lease" impede de apagar algo enviado por outra máquina sem ter sido visto. |
+| Commit das regras de privacidade | Claude, a pedido do autor | |
+| Regras de privacidade no CLAUDE.md, bloqueio de leitura de `.env` e `appsettings.Local.json` no `.claude/settings.json` e memória do Claude | Claude | Transformar o pedido em regra que vale para as próximas sessões. |
+
+Registro honesto:
+
+- Erro do Claude: durante a auditoria, ele exibiu o conteúdo de `appsettings.Local.json`, com a senha local do banco. O arquivo não é versionado e não saiu da máquina pelo Git, mas a senha passou pelo contexto da conversa. Por isso surgiram a regra e o bloqueio de leitura. Recomendação: trocar a senha local.
+- O bloqueio vale para a ferramenta de leitura do Claude. Comandos de terminal ainda conseguem ler esses arquivos, e é a regra do CLAUDE.md que cobre esse caso.

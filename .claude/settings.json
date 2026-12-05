@@ -1,1 +1,9 @@
-{}
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/appsettings.Local.json)"
+    ]
+  }
+}
