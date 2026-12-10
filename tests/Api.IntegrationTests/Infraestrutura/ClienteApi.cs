@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.ServerSentEvents;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AssistenteMestre.Api.Features.Biblioteca;
+using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Infraestrutura;
 
@@ -70,9 +72,9 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
     }
 
     /// <summary>Envia e devolve o livro criado; falha o teste se o envio for recusado.</summary>
-    public async Task<LivroResposta> EnviarLivroComSucessoAsync(byte[] arquivo)
+    public async Task<LivroResposta> EnviarLivroComSucessoAsync(byte[] arquivo, string titulo = "Livro de teste", string idioma = "pt-BR")
     {
-        using var resposta = await EnviarLivroAsync(arquivo);
+        using var resposta = await EnviarLivroAsync(arquivo, titulo, idioma: idioma);
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
         return (await resposta.Content.ReadFromJsonAsync<LivroResposta>(Json))!;
     }
@@ -101,6 +103,65 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         }
 
         throw new TimeoutException("O livro não foi processado em 30 s.");
+    }
+
+    /// <summary>Espera o livro ficar pronto para a consulta (trechos com vetor).</summary>
+    public async Task<LivroDetalheResposta> EsperarIndexacaoAsync(Guid id)
+    {
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (DateTime.UtcNow < limite)
+        {
+            var detalhe = await ObterLivroAsync(id) ?? throw new InvalidOperationException("Livro sumiu.");
+            if (detalhe.Livro.ProntoParaConsulta || detalhe.Livro.ErroDaIndexacao is not null)
+            {
+                return detalhe;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("O livro não foi indexado em 30 s.");
+    }
+
+    /// <summary>Envia, espera o processamento e a indexação, e devolve o livro pronto para consulta.</summary>
+    public async Task<LivroResposta> EnviarLivroProntoAsync(byte[] arquivo, string titulo = "Livro de teste", string idioma = "pt-BR")
+    {
+        var enviado = await EnviarLivroComSucessoAsync(arquivo, titulo, idioma);
+        var detalhe = await EsperarIndexacaoAsync(enviado.Id);
+        Assert.True(detalhe.Livro.ProntoParaConsulta);
+        return detalhe.Livro;
+    }
+
+    public Task<HttpResponseMessage> BuscarTrechosAsync(string pergunta) =>
+        Http.PostAsJsonAsync("/api/consulta/trechos", new PerguntaRequisicao(pergunta));
+
+    public async Task<TrechoEncontrado[]> BuscarTrechosComSucessoAsync(string pergunta)
+    {
+        using var resposta = await BuscarTrechosAsync(pergunta);
+        return (await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TrechoEncontrado[]>(Json))!;
+    }
+
+    /// <summary>Evento SSE recebido: nome e dado em JSON.</summary>
+    public sealed record EventoSse(string Nome, string Dado)
+    {
+        public T Ler<T>() => JsonSerializer.Deserialize<T>(Dado, Json)!;
+    }
+
+    /// <summary>Pergunta e lê todos os eventos SSE da resposta, como a tela faz.</summary>
+    public async Task<(HttpResponseMessage Resposta, List<EventoSse> Eventos)> PerguntarAsync(string pergunta)
+    {
+        var resposta = await Http.PostAsJsonAsync("/api/consulta/resposta", new PerguntaRequisicao(pergunta));
+        var eventos = new List<EventoSse>();
+        if (resposta.IsSuccessStatusCode)
+        {
+            await using var corpo = await resposta.Content.ReadAsStreamAsync();
+            await foreach (var item in SseParser.Create(corpo).EnumerateAsync())
+            {
+                eventos.Add(new EventoSse(item.EventType, item.Data));
+            }
+        }
+
+        return (resposta, eventos);
     }
 
     public void Dispose() => Http.Dispose();

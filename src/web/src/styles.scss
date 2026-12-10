@@ -558,3 +558,171 @@ input[type='file'] {
   border: 1px solid var(--linha);
   border-radius: var(--raio-cartao);
 }
+
+// --- Navegação -----------------------------------------------------------------
+
+.navegacao {
+  display: flex;
+  gap: 0.25rem;
+  margin-right: auto;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    color: var(--suave);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+
+    &:hover {
+      color: var(--tinta);
+    }
+
+    &.ativo {
+      color: var(--tinta);
+      font-weight: 700;
+      border-bottom-color: var(--destaque);
+    }
+  }
+}
+
+// --- Consulta ------------------------------------------------------------------
+
+// A consulta precisa de mais largura para a resposta e as páginas ficarem lado a lado.
+.conteudo:has(> app-consulta) {
+  max-width: 76rem;
+}
+
+textarea {
+  padding: 0.75rem;
+  font: inherit;
+  font-size: var(--t-1);
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+  resize: vertical;
+}
+
+.painel .acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.consulta-resultado {
+  display: grid;
+  gap: 2rem;
+  margin-top: 2.5rem;
+
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+
+    // A resposta fica à vista enquanto o mestre percorre as páginas.
+    .resposta {
+      position: sticky;
+      top: 1rem;
+    }
+  }
+}
+
+.pergunta-feita {
+  margin: 0 0 1rem;
+  font-style: italic;
+  color: var(--suave);
+}
+
+.texto-da-resposta {
+  padding: 1.25rem 1.5rem;
+  line-height: 1.6;
+  // A IA escreve em tópicos com quebras de linha; o texto é dado, nunca HTML.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.citacao {
+  // Dentro da frase: sem a altura mínima de 44 px dos botões, que esticaria a linha
+  // (alvos no meio do texto são exceção no WCAG 2.5.8).
+  min-height: 0;
+  line-height: inherit;
+  padding: 0 0.125rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--destaque);
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.fontes {
+  display: grid;
+  gap: 1rem;
+
+  h2 {
+    margin-bottom: 0;
+  }
+}
+
+.fonte {
+  padding: 1.25rem 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--linha);
+  border-radius: var(--raio-controle);
+  scroll-margin-top: 1rem;
+
+  // A fita marca as páginas que a IA usou, como no livro físico.
+  &[data-citada='true'] {
+    border-left-color: var(--destaque);
+  }
+
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+}
+
+.fonte-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-size: var(--t-0);
+
+  .numero {
+    font-weight: 700;
+    color: var(--destaque);
+  }
+
+  .selo {
+    margin-left: auto;
+  }
+}
+
+.trecho {
+  margin: 0.75rem 0 0;
+  padding-left: 1rem;
+  font-family: var(--fonte-livro);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  border-left: 2px solid var(--linha);
+}

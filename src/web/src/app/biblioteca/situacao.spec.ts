@@ -33,6 +33,30 @@ describe('descreverSituacao', () => {
     expect(descreverSituacao(livroDeTeste({ paginasSemTexto: 0 })).aviso).toBeNull();
   });
 
+  it('livro lido mas ainda sem vetores mostra o preparo e continua em andamento', () => {
+    const naFila = descreverSituacao(livroDeTeste({ prontoParaConsulta: false, totalTrechos: 0, trechosIndexados: 0 }));
+    const preparando = descreverSituacao(livroDeTeste({ prontoParaConsulta: false, totalTrechos: 900, trechosIndexados: 120 }));
+
+    expect(naFila).toMatchObject({ consulta: { texto: 'Na fila para a consulta.', tom: 'neutro' }, emAndamento: true });
+    expect(preparando.consulta?.texto).toBe('Preparando para a consulta: 120 de 900 trechos.');
+    expect(preparando.emAndamento).toBe(true);
+  });
+
+  it('livro pronto para consulta não mostra aviso de preparo e para de atualizar', () => {
+    expect(descreverSituacao(livroDeTeste())).toMatchObject({ consulta: null, emAndamento: false });
+  });
+
+  it('erro na preparação aparece e não fica atualizando para sempre', () => {
+    const descricao = descreverSituacao(
+      livroDeTeste({ prontoParaConsulta: false, erroDaIndexacao: 'Não foi possível preparar o livro.' }),
+    );
+
+    expect(descricao).toMatchObject({
+      consulta: { texto: 'Não foi possível preparar o livro.', tom: 'erro' },
+      emAndamento: false,
+    });
+  });
+
   it('formata o tamanho em MB ou KB', () => {
     expect(formatarTamanho(16.4 * 1024 * 1024)).toBe('16,4 MB');
     expect(formatarTamanho(820 * 1024)).toBe('820 KB');

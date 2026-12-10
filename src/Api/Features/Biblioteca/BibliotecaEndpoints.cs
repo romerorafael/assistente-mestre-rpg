@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AssistenteMestre.Api.Infraestrutura;
+using AssistenteMestre.Api.Infraestrutura.Ia;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -45,11 +46,24 @@ public sealed record LivroResposta(
     int? PaginasSemTexto,
     bool PareceEscaneado,
     DateTimeOffset EnviadoEm,
-    DateTimeOffset? ProcessadoEm)
+    DateTimeOffset? ProcessadoEm,
+    bool ProntoParaConsulta,
+    int TrechosIndexados,
+    int TotalTrechos,
+    string? ErroDaIndexacao)
 {
-    public static LivroResposta De(Livro l) => new(
+    /// <param name="modelo">Modelo de vetores atual: trechos de outro modelo não contam como prontos.</param>
+    public static LivroResposta De(Livro l, ContagemDeTrechos contagem, string modelo) => new(
         l.Id, l.Titulo, l.Sistema, l.Edicao, l.Idioma, l.NomeArquivo, l.TamanhoBytes, l.Situacao, l.Erro,
-        l.TotalPaginas, l.PaginasSemTexto, l.PareceEscaneado, l.EnviadoEm, l.ProcessadoEm);
+        l.TotalPaginas, l.PaginasSemTexto, l.PareceEscaneado, l.EnviadoEm, l.ProcessadoEm,
+        l.Situacao == SituacaoLivro.Concluido && l.IndexadoEm is not null && l.ModeloDosVetores == modelo,
+        contagem.ComVetor, contagem.Total, l.ErroDaIndexacao);
+}
+
+/// <summary>Andamento da indexação de um livro.</summary>
+public sealed record ContagemDeTrechos(int Total, int ComVetor)
+{
+    public static readonly ContagemDeTrechos Nenhum = new(0, 0);
 }
 
 /// <summary>Livro e os números das páginas sem texto, que ficam fora da consulta.</summary>
@@ -83,6 +97,10 @@ public static partial class BibliotecaEndpoints
         livros.MapGet("/{id:guid}/paginas/{numero:int}", ObterPaginaAsync)
             .WithSummary("Texto de uma página do PDF.");
 
+        livros.MapGet("/{id:guid}/arquivo", AbrirArquivoAsync)
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .WithSummary("O PDF original, para abrir no visualizador do navegador na página citada (ADR 0013).");
+
         livros.MapDelete("/{id:guid}", ExcluirAsync)
             .WithSummary("Exclui o livro, o texto e o arquivo.");
 
@@ -95,6 +113,7 @@ public static partial class BibliotecaEndpoints
         AppDbContext db,
         IArmazenamentoDeArquivos arquivos,
         SinalDeProcessamento sinal,
+        IGeradorDeVetores vetores,
         TimeProvider relogio,
         IOptions<BibliotecaOpcoes> opcoes,
         ILoggerFactory logs,
@@ -145,11 +164,11 @@ public static partial class BibliotecaEndpoints
         }
 
         sinal.Avisar();
-        return TypedResults.Created($"/api/livros/{livro.Id}", LivroResposta.De(livro));
+        return TypedResults.Created($"/api/livros/{livro.Id}", LivroResposta.De(livro, ContagemDeTrechos.Nenhum, vetores.Modelo));
     }
 
     private static async Task<Ok<LivroResposta[]>> ListarAsync(
-        ClaimsPrincipal principal, AppDbContext db, CancellationToken cancelamento)
+        ClaimsPrincipal principal, AppDbContext db, IGeradorDeVetores vetores, CancellationToken cancelamento)
     {
         var mestreId = principal.IdDoMestre();
         var livros = await db.Livros
@@ -157,11 +176,14 @@ public static partial class BibliotecaEndpoints
             .Where(l => l.MestreId == mestreId)
             .OrderByDescending(l => l.EnviadoEm)
             .ToListAsync(cancelamento);
-        return TypedResults.Ok(livros.Select(LivroResposta.De).ToArray());
+        var contagens = await ContarTrechosAsync(db, livros.Select(l => l.Id).ToArray(), cancelamento);
+        return TypedResults.Ok(livros
+            .Select(l => LivroResposta.De(l, contagens.GetValueOrDefault(l.Id, ContagemDeTrechos.Nenhum), vetores.Modelo))
+            .ToArray());
     }
 
     private static async Task<Results<Ok<LivroDetalheResposta>, NotFound>> ObterAsync(
-        Guid id, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancelamento)
+        Guid id, ClaimsPrincipal principal, AppDbContext db, IGeradorDeVetores vetores, CancellationToken cancelamento)
     {
         var mestreId = principal.IdDoMestre();
         var livro = await db.Livros.AsNoTracking()
@@ -176,7 +198,9 @@ public static partial class BibliotecaEndpoints
             .OrderBy(p => p.Numero)
             .Select(p => p.Numero)
             .ToArrayAsync(cancelamento);
-        return TypedResults.Ok(new LivroDetalheResposta(LivroResposta.De(livro), semTexto));
+        var contagens = await ContarTrechosAsync(db, [id], cancelamento);
+        var resposta = LivroResposta.De(livro, contagens.GetValueOrDefault(id, ContagemDeTrechos.Nenhum), vetores.Modelo);
+        return TypedResults.Ok(new LivroDetalheResposta(resposta, semTexto));
     }
 
     private static async Task<Results<Ok<PaginaResposta>, NotFound>> ObterPaginaAsync(
@@ -193,6 +217,39 @@ public static partial class BibliotecaEndpoints
                 (p, l) => new PaginaResposta(p.Numero, p.NumeroImpresso, p.Texto, p.TemTexto, l.TotalPaginas ?? 0))
             .SingleOrDefaultAsync(cancelamento);
         return pagina is null ? TypedResults.NotFound() : TypedResults.Ok(pagina);
+    }
+
+    private static async Task<Results<FileStreamHttpResult, NotFound>> AbrirArquivoAsync(
+        Guid id,
+        ClaimsPrincipal principal,
+        AppDbContext db,
+        IArmazenamentoDeArquivos arquivos,
+        HttpContext contexto,
+        CancellationToken cancelamento)
+    {
+        var mestreId = principal.IdDoMestre();
+        var livro = await db.Livros.AsNoTracking()
+            .SingleOrDefaultAsync(l => l.Id == id && l.MestreId == mestreId, cancelamento);
+        if (livro is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        Stream pdf;
+        try
+        {
+            pdf = arquivos.AbrirLeitura(livro.ChaveDoArquivo);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return TypedResults.NotFound();
+        }
+
+        // Só para este navegador e sempre conferido de novo: é material privado do mestre.
+        contexto.Response.Headers.CacheControl = "private, no-store";
+        // Sem nome de download: "inline" faz o navegador abrir o PDF no próprio visualizador.
+        // Range permite ao visualizador ler só o pedaço que precisa de um arquivo grande.
+        return TypedResults.Stream(pdf, "application/pdf", enableRangeProcessing: true);
     }
 
     private static async Task<Results<NoContent, NotFound>> ExcluirAsync(
@@ -215,6 +272,15 @@ public static partial class BibliotecaEndpoints
         ExcluirArquivo(arquivos, livro, logs);
         return TypedResults.NoContent();
     }
+
+    /// <summary>Trechos criados e trechos com vetor, por livro. Os ids já vêm filtrados pelo mestre.</summary>
+    private static Task<Dictionary<Guid, ContagemDeTrechos>> ContarTrechosAsync(
+        AppDbContext db, Guid[] livroIds, CancellationToken cancelamento) =>
+        db.Trechos
+            .Where(t => livroIds.Contains(t.LivroId))
+            .GroupBy(t => t.LivroId)
+            .Select(g => new { g.Key, Total = g.Count(), ComVetor = g.Count(t => t.Vetor != null) })
+            .ToDictionaryAsync(g => g.Key, g => new ContagemDeTrechos(g.Total, g.ComVetor), cancelamento);
 
     /// <summary>A especificação aceita a assinatura nos primeiros 1024 bytes.</summary>
     private static async Task<bool> ComecaComoPdfAsync(IFormFile arquivo, CancellationToken cancelamento)

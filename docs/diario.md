@@ -240,3 +240,62 @@ Registro honesto:
 |---|---|---|
 | **Commit e push** | Autor | |
 | Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros), commit e push | Claude, a pedido do autor | |
+
+---
+
+## Fatia 3: consulta com citação (5 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Vamos fazer a fatia 3** | Autor | |
+| Plano em quatro etapas: trechos com vetores e indexação em segundo plano; busca híbrida com fusão RRF e desempate fixo, medida antes de haver IA; resposta por SSE com a "instrução com fatos" e citações `[n]` traduzidas pelo servidor para livro e página do banco; tela de consulta. Implementações falsas da IA no CI | Claude | A fatia 0 mostrou que o maior problema é a busca, então ela é medida isolada. Um trecho nunca atravessa páginas, para que a citação seja exata. |
+| Fora da fatia: escolha de livros por campanha (4), histórico de conversa (5), reescrita da pergunta (só se a medição pedir) e OCR (8) | Claude | Sem código antecipado. |
+| **Forma de exibir a origem (ADR 0013): trecho do banco sob cada fonte e o PDF original aberto na página pelo visualizador do navegador, por um endpoint só do dono** | Autor | Recomendação do Claude: confere a IA e a extração sem biblioteca nova. Alternativas: pdf.js ao lado (pesado) ou só o leitor de texto (não revela erro de extração). |
+| **Não guardar perguntas e respostas** | Autor | Recomendação do Claude: a conversa com histórico pertence à campanha (fatia 5), e guardar agora seria mais dado sensível. |
+| **Interface própria com HttpClient para o Ollama**, sem Microsoft.Extensions.AI | Autor | Recomendação do Claude: sem dependência nova e com controle de `num_gpu`, `keep_alive` e `think`. |
+| **O autor escreve um gabarito local, fora do Git** (pergunta, livro e página esperada), e o Claude mede só números | Autor | Recomendação do Claude: mede a busca sem levar texto de livro à conversa. |
+| Uma API e um `ng serve` da sessão anterior travavam o build. **Pode encerrar os dois** | Autor | O Claude perguntou antes de encerrar processos que não tinha iniciado nesta sessão. |
+
+### 2. Construção
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| `Pgvector.EntityFrameworkCore` 0.3.0 conferido antes de usar: declara `Npgsql.EntityFrameworkCore.PostgreSQL >= 9.0.1`, e os testes provaram que funciona com o 11 | Claude | Risco previsto na ADR 0002. A alternativa era SQL puro para a coluna de vetor. |
+| Trechos com vetor sem dimensão fixa, chave (livro, página, ordem) como desempate, palavras calculadas pelo banco com o dicionário do idioma | Claude | Sem dimensão fixa, trocar o modelo não muda a tabela. |
+| Indexador com a fila no banco (livro sem trechos do modelo atual, trecho sem vetor), espera com a IA desligada e reindexação ao trocar o modelo | Claude | Assim a indexação de 4 a 5 min sobrevive a reinícios sem refazer nada. |
+| Interfaces `IGeradorDeVetores` e `IModeloDeLinguagem` com `ClienteOllama` (HttpClient) | Claude, pela decisão do autor | |
+| Busca híbrida numa consulta SQL, com fusão RRF e desempate fixo; pergunta como consulta "OU" | Claude | Com "E", perguntas em linguagem comum quase nunca casariam. |
+| Teste de mutação: sem o filtro por mestre, o teste de isolamento da busca falha | Claude | |
+| Resposta por SSE: fontes antes da IA, citações traduzidas pelo servidor, sem chamar a IA quando não há trechos | Claude | ADR 0013: livro e página vêm do banco. |
+| Endpoint do PDF original (só do dono, `inline`, `no-store`, `Range`) | Claude, pela decisão do autor | |
+| Comando `avaliacao busca`, que mede o gabarito e mostra só números | Claude | Permite registrar o resultado sem levar texto de livro à conversa. |
+| Angular: tela de consulta com leitor SSE próprio, citações como botões, fontes ao lado, "Parar"; preparo para consulta na biblioteca; PDF original no leitor | Claude | `EventSource` só faz GET, sem corpo e sem cabeçalho CSRF. |
+
+### 3. Conferência
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Indexação dos 4 livros reais acompanhada só por contagens: 3.346 trechos em cerca de 3,5 min | Claude | |
+| O painel do navegador ainda tinha a sessão da conta de teste da fatia 2, com os livros reais. O Claude saiu dela e criou `consulta-teste@exemplo.com` por convite, com um PDF de demonstração de texto próprio | Claude | Perguntar sobre os livros reais na tela traria texto deles para a conversa. Os livros reais ficam para a medição por números. |
+| Perguntas com o Ollama real: fiéis ao PDF, primeiro texto em 13,9 s, fim em 16 a 18 s | Claude | Números em [fatia-3.md](fatia-3.md). |
+| As primeiras respostas vieram com Markdown e citando trechos para dizer que algo não aparece; as instruções foram ajustadas. O Markdown sumiu; a citação de ausência continuou na pergunta sem resposta | Claude | Com um modelo de 4B, a instrução reduz o problema, mas não garante. O trecho continua à vista. |
+| Celular, tema escuro, "Parar", PDF pelo proxy e console conferidos | Claude | |
+
+Registro honesto:
+
+- Erro do Claude: repetiu o erro do *heredoc* registrado na fatia 2. Uma barra invertida passou pelo shell e pelo Python e virou quebra de linha num teste do Angular. A compilação pegou, e uma varredura de caracteres de controle não achou outros casos.
+- Erro do Claude: os apelidos da consulta SQL da busca seguiam o nome das propriedades (`"LivroId"`), mas o EF aplica o `snake_case` também ao resultado. Os testes pegaram na primeira execução.
+- Erro do Claude: o primeiro teste do aviso de "livro em preparo" dependia de tempo e poderia falhar ao acaso. Foi reescrito antes de falhar, com um bloqueio determinístico.
+- Erro do Claude: a tela aceitava pergunta só com espaços; um teste mostrou o defeito.
+- Erro do Claude: o link do convite de teste apareceu na saída de um comando porque o filtro não reconheceu o formato. O convite era local e foi usado logo em seguida.
+- O `curl` do Git Bash mandou "demonstração" com a codificação errada, e o livro de demonstração foi reenviado sem acento. Não é defeito da tela, que foi conferida com acentos na fatia 2.
+- O painel não confia no certificado HTTPS de desenvolvimento, por isso a conferência usou o `ng serve` com proxy.
+
+### 4. Commit
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Commit das alterações** | Autor | |
+| Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros) e commit, sem push; a medição com o gabarito fica para depois | Claude, a pedido do autor | |

@@ -1,0 +1,85 @@
+using AssistenteMestre.Api.Infraestrutura;
+using AssistenteMestre.Api.Infraestrutura.Ia;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Pgvector;
+
+namespace AssistenteMestre.Api.Features.Consulta;
+
+/// <summary>Trecho achado pela busca. Livro e página vêm do banco (ADR 0013).</summary>
+public sealed record TrechoEncontrado(
+    Guid LivroId,
+    string Livro,
+    int Pagina,
+    string? PaginaImpressa,
+    int Ordem,
+    string Texto);
+
+/// <summary>
+/// Busca híbrida (ADR 0005): uma lista por significado (vetores) e outra por palavras
+/// (busca textual do PostgreSQL), unidas por RRF. Cada lista dá ao trecho a nota
+/// 1/(60 + posição) e as notas se somam: só a posição importa, então não é preciso
+/// comparar a distância dos vetores com a nota das palavras, que têm escalas diferentes.
+///
+/// Empates são desfeitos por livro, página e ordem, para que a mesma pergunta traga
+/// sempre os mesmos trechos (a falta disso causou instabilidade na fatia 0).
+/// </summary>
+public sealed class BuscaHibrida(AppDbContext db, IGeradorDeVetores vetores, IOptions<ConsultaOpcoes> opcoes)
+{
+    /// <summary>Constante usual do RRF: diminui o peso das primeiras posições de cada lista.</summary>
+    private const int ConstanteRrf = 60;
+
+    public async Task<IReadOnlyList<TrechoEncontrado>> BuscarAsync(
+        Guid mestreId, string pergunta, CancellationToken cancelamento)
+    {
+        var vetor = new Vector((await vetores.GerarAsync([pergunta], cancelamento))[0]);
+        var modelo = vetores.Modelo;
+        var candidatos = opcoes.Value.CandidatosPorLista;
+        var quantidade = opcoes.Value.TrechosPorPergunta;
+
+        // As colunas do resultado seguem o snake_case do contexto (pagina_impressa → PaginaImpressa).
+        // Só livros do mestre (regra 1 do domínio) com trechos do modelo atual. A pergunta
+        // vira uma consulta "OU": com "E", uma pergunta em linguagem comum quase nunca
+        // teria todas as palavras num trecho. Cada livro usa o dicionário do seu idioma.
+        return await db.Database.SqlQuery<TrechoEncontrado>($"""
+            WITH candidatos AS (
+                SELECT t.livro_id, t.pagina, t.ordem, t.vetor, t.palavras, t.dicionario
+                FROM trechos t
+                JOIN livros l ON l.id = t.livro_id
+                WHERE l.mestre_id = {mestreId}
+                  AND l.situacao = 'Concluido'
+                  AND l.modelo_dos_vetores = {modelo}
+            ),
+            por_significado AS (
+                SELECT livro_id, pagina, ordem,
+                       row_number() OVER (ORDER BY vetor <=> {vetor}, livro_id, pagina, ordem) AS posicao
+                FROM candidatos
+                WHERE vetor IS NOT NULL
+                ORDER BY posicao
+                LIMIT {candidatos}
+            ),
+            por_palavras AS (
+                SELECT livro_id, pagina, ordem,
+                       row_number() OVER (ORDER BY ts_rank(palavras, consulta) DESC, livro_id, pagina, ordem) AS posicao
+                FROM candidatos,
+                     LATERAL (SELECT replace(plainto_tsquery(dicionario::regconfig, {pergunta})::text, ' & ', ' | ')::tsquery AS consulta) c
+                WHERE palavras @@ consulta
+                ORDER BY posicao
+                LIMIT {candidatos}
+            ),
+            fundidos AS (
+                SELECT livro_id, pagina, ordem,
+                       COALESCE(1.0 / ({ConstanteRrf} + s.posicao), 0) + COALESCE(1.0 / ({ConstanteRrf} + p.posicao), 0) AS nota
+                FROM por_significado s
+                FULL JOIN por_palavras p USING (livro_id, pagina, ordem)
+            )
+            SELECT f.livro_id, l.titulo AS livro, f.pagina, pg.numero_impresso AS pagina_impressa, f.ordem, t.texto
+            FROM fundidos f
+            JOIN trechos t USING (livro_id, pagina, ordem)
+            JOIN livros l ON l.id = f.livro_id
+            JOIN paginas pg ON pg.livro_id = f.livro_id AND pg.numero = f.pagina
+            ORDER BY f.nota DESC, f.livro_id, f.pagina, f.ordem
+            LIMIT {quantidade}
+            """).ToListAsync(cancelamento);
+    }
+}

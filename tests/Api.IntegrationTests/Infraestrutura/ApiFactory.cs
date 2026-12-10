@@ -1,11 +1,13 @@
 using System.Net;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Infraestrutura;
+using AssistenteMestre.Api.Infraestrutura.Ia;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 
 namespace AssistenteMestre.Api.IntegrationTests.Infraestrutura;
@@ -26,6 +28,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     /// <summary>PDFs enviados nos testes; apagada ao final.</summary>
     public DirectoryInfo PastaArquivos { get; } = Directory.CreateTempSubdirectory("assistente-arquivos-");
+
+    /// <summary>IA falsa e determinística, compartilhada pelos testes da coleção (que rodam em sequência).</summary>
+    public GeradorDeVetoresFalso Vetores { get; } = new();
+
+    public ModeloDeLinguagemFalso Modelo { get; } = new();
 
     /// <summary>Limite pequeno para testar o tamanho sem enviar 200 MB.</summary>
     public const long TamanhoMaximoBytes = 512 * 1024;
@@ -58,6 +65,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["Biblioteca:TamanhoMaximoBytes"] = TamanhoMaximoBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["Biblioteca:SegundosEntreVerificacoes"] = "1",
             }));
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IGeradorDeVetores>();
+            services.AddSingleton<IGeradorDeVetores>(Vetores);
+            services.RemoveAll<IModeloDeLinguagem>();
+            services.AddSingleton<IModeloDeLinguagem>(Modelo);
+        });
     }
 
     /// <summary>Cliente que guarda cookies e envia o token CSRF como o Angular.</summary>

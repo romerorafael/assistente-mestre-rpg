@@ -10,7 +10,7 @@ import { descreverSituacao, formatarTamanho } from './situacao';
 /** Mesmo limite da API (BibliotecaOpcoes.TamanhoMaximoBytes): avisa antes de enviar. */
 export const TAMANHO_MAXIMO_MB = 200;
 
-/** Enquanto houver livro na fila ou sendo lido, a lista é consultada de novo (em ms). */
+/** Enquanto houver livro na fila, sendo lido ou em preparo para a consulta, a lista é consultada de novo (em ms). */
 export const INTERVALO_DE_ATUALIZACAO = new InjectionToken<number>('INTERVALO_DE_ATUALIZACAO', {
   factory: () => 2000,
 });
@@ -98,6 +98,9 @@ const ENVIO_VAZIO: DadosDoEnvio = { titulo: '', sistema: '', edicao: '', idioma:
             <p class="detalhes">{{ detalhes(livro) }}</p>
             @if (situacao.aviso) {
               <p class="aviso" [attr.data-tom]="situacao.tom">{{ situacao.aviso }}</p>
+            }
+            @if (situacao.consulta) {
+              <p class="aviso" [attr.data-tom]="situacao.consulta.tom">{{ situacao.consulta.texto }}</p>
             }
             <div class="acoes">
               @if (livro.situacao === 'Concluido') {

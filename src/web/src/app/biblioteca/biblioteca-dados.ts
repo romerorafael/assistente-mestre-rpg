@@ -18,6 +18,14 @@ export interface DadosDoEnvio {
 }
 
 /**
+ * Endereço do PDF original já na página: o "#page=N" é lido pelo visualizador de PDF do
+ * navegador. A API só entrega o arquivo ao dono (ADR 0013).
+ */
+export function enderecoDoPdf(livroId: string, pagina: number): string {
+  return `/api/livros/${encodeURIComponent(livroId)}/arquivo#page=${pagina}`;
+}
+
+/**
  * Acesso à biblioteca na API. Os componentes falam com este serviço, não com o
  * cliente gerado: nos testes basta trocar este serviço.
  */

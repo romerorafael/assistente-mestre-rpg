@@ -17,6 +17,10 @@ export function livroDeTeste(mudancas: Partial<LivroResposta> = {}): LivroRespos
     pareceEscaneado: false,
     enviadoEm: '2026-12-05T12:00:00Z',
     processadoEm: '2026-12-05T12:00:05Z',
+    prontoParaConsulta: true,
+    trechosIndexados: 30,
+    totalTrechos: 30,
+    erroDaIndexacao: null,
     ...mudancas,
   };
 }

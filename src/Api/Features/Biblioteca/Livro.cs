@@ -20,6 +20,7 @@ public sealed class Livro
     public const int TamanhoMaximoIdioma = 20;
     public const int TamanhoMaximoNomeArquivo = 260;
     public const int TamanhoMaximoErro = 500;
+    public const int TamanhoMaximoModelo = 100;
 
     /// <summary>
     /// Um PDF que derruba o processo seria retomado a cada reinício, para sempre.
@@ -48,6 +49,19 @@ public sealed class Livro
     public int? PaginasSemTexto { get; private set; }
     public DateTimeOffset EnviadoEm { get; private set; }
     public DateTimeOffset? ProcessadoEm { get; private set; }
+
+    /// <summary>
+    /// Modelo que gerou os vetores dos trechos. Vazio: os trechos ainda não foram criados.
+    /// Diferente do modelo configurado: o livro é indexado de novo, porque vetores de
+    /// modelos diferentes não se comparam.
+    /// </summary>
+    public string? ModeloDosVetores { get; private set; }
+
+    /// <summary>Quando todos os trechos ganharam vetor.</summary>
+    public DateTimeOffset? IndexadoEm { get; private set; }
+
+    /// <summary>Falha inesperada na indexação; o livro sai da fila até ser enviado de novo.</summary>
+    public string? ErroDaIndexacao { get; private set; }
 
     // Usado pelo EF Core ao ler do banco.
     private Livro()
@@ -96,6 +110,22 @@ public sealed class Livro
         PaginasSemTexto = paginasSemTexto;
         Erro = null;
         ProcessadoEm = agora;
+        // Texto novo: os trechos antigos, se existirem, precisam ser refeitos.
+        ModeloDosVetores = null;
+        IndexadoEm = null;
+        ErroDaIndexacao = null;
+    }
+
+    public void IniciarIndexacao(string modelo)
+    {
+        ModeloDosVetores = modelo;
+        IndexadoEm = null;
+        ErroDaIndexacao = null;
+    }
+
+    public void FalharIndexacao(string erro)
+    {
+        ErroDaIndexacao = erro.Length > TamanhoMaximoErro ? erro[..TamanhoMaximoErro] : erro;
     }
 
     public void Falhar(string erro, DateTimeOffset agora)

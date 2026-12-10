@@ -52,6 +52,14 @@ describe('Leitor', () => {
     expect(botoes(fixture.nativeElement)).toEqual([false, true]);
   });
 
+  it('oferece o PDF original na mesma página, em outra aba', async () => {
+    const fixture = await renderizar('2');
+
+    const link = fixture.nativeElement.querySelector('a[target="_blank"]') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/api/livros/livro-1/arquivo#page=2');
+    expect(link.rel).toBe('noopener');
+  });
+
   it('avisa quando a página não tem texto', async () => {
     const fixture = await renderizar();
     dados.pagina.mockResolvedValue(pagina(2, { texto: '', temTexto: false }));

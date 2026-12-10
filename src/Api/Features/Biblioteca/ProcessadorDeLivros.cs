@@ -5,27 +5,7 @@ using Microsoft.Extensions.Options;
 namespace AssistenteMestre.Api.Features.Biblioteca;
 
 /// <summary>Acorda o processador quando um livro é enviado, sem esperar o intervalo.</summary>
-public sealed class SinalDeProcessamento : IDisposable
-{
-    private readonly SemaphoreSlim _sinal = new(0, 1);
-
-    public void Avisar()
-    {
-        try
-        {
-            _sinal.Release();
-        }
-        catch (SemaphoreFullException)
-        {
-            // Já havia um aviso pendente: o processador vai olhar a fila de qualquer forma.
-        }
-    }
-
-    public Task EsperarAsync(TimeSpan limite, CancellationToken cancelamento) =>
-        _sinal.WaitAsync(limite, cancelamento);
-
-    public void Dispose() => _sinal.Dispose();
-}
+public sealed class SinalDeProcessamento : Sinal;
 
 /// <summary>
 /// Processa os PDFs em segundo plano, na própria API (ADR 0009). A fila é a tabela
@@ -35,6 +15,7 @@ public sealed partial class ProcessadorDeLivros(
     IServiceScopeFactory escopos,
     IArmazenamentoDeArquivos arquivos,
     SinalDeProcessamento sinal,
+    SinalDeIndexacao sinalDeIndexacao,
     TimeProvider relogio,
     IOptions<BibliotecaOpcoes> opcoes,
     ILogger<ProcessadorDeLivros> log) : BackgroundService
@@ -174,6 +155,7 @@ public sealed partial class ProcessadorDeLivros(
         }
 
         LogProcessado(livroId, paginas.Count);
+        sinalDeIndexacao.Avisar();
     }
 
     private async Task<bool> LivroExisteAsync(Guid livroId)

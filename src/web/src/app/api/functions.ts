@@ -21,3 +21,9 @@ export type { ApiLivrosIdDelete$Params as ApiLivrosIdDelete$Params } from './fn/
 export { apiLivrosIdDelete as apiLivrosIdDelete } from './fn/biblioteca/api-livros-id-delete';
 export type { ApiLivrosIdPaginasNumeroGet$Params as ApiLivrosIdPaginasNumeroGet$Params } from './fn/biblioteca/api-livros-id-paginas-numero-get';
 export { apiLivrosIdPaginasNumeroGet as apiLivrosIdPaginasNumeroGet } from './fn/biblioteca/api-livros-id-paginas-numero-get';
+export type { ApiLivrosIdArquivoGet$Params as ApiLivrosIdArquivoGet$Params } from './fn/biblioteca/api-livros-id-arquivo-get';
+export { apiLivrosIdArquivoGet as apiLivrosIdArquivoGet } from './fn/biblioteca/api-livros-id-arquivo-get';
+export type { ApiConsultaTrechosPost$Params as ApiConsultaTrechosPost$Params } from './fn/consulta/api-consulta-trechos-post';
+export { apiConsultaTrechosPost as apiConsultaTrechosPost } from './fn/consulta/api-consulta-trechos-post';
+export type { ApiConsultaRespostaPost$Params as ApiConsultaRespostaPost$Params } from './fn/consulta/api-consulta-resposta-post';
+export { apiConsultaRespostaPost as apiConsultaRespostaPost } from './fn/consulta/api-consulta-resposta-post';

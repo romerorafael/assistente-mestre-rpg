@@ -13,6 +13,11 @@ export const routes: Routes = [
         loadComponent: () => import('./biblioteca/biblioteca').then((m) => m.Biblioteca),
       },
       {
+        path: 'consulta',
+        title: 'Consulta · Assistente do Mestre',
+        loadComponent: () => import('./consulta/consulta').then((m) => m.Consulta),
+      },
+      {
         path: 'livros/:id',
         title: 'Leitor · Assistente do Mestre',
         loadComponent: () => import('./biblioteca/leitor/leitor').then((m) => m.Leitor),

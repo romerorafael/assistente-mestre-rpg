@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
+using Pgvector;
 
 #nullable disable
 
@@ -16,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205151925_Biblioteca";
+    public override string LastMigrationId => "20261205160249_Trechos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -25,6 +27,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("ProductVersion", "11.0.0")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+        NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.Livro", b =>
@@ -48,15 +51,29 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(500)")
                     .HasColumnName("erro");
 
+                b.Property<string>("ErroDaIndexacao")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("erro_da_indexacao");
+
                 b.Property<string>("Idioma")
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("idioma");
 
+                b.Property<DateTimeOffset?>("IndexadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("indexado_em");
+
                 b.Property<Guid>("MestreId")
                     .HasColumnType("uuid")
                     .HasColumnName("mestre_id");
+
+                b.Property<string>("ModeloDosVetores")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("modelo_dos_vetores");
 
                 b.Property<string>("NomeArquivo")
                     .IsRequired()
@@ -141,6 +158,45 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_paginas");
 
                 b.ToTable("paginas");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.Trecho", b =>
+            {
+                b.Property<Guid>("LivroId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("livro_id");
+
+                b.Property<int>("Pagina")
+                    .HasColumnType("integer")
+                    .HasColumnName("pagina");
+
+                b.Property<int>("Ordem")
+                    .HasColumnType("integer")
+                    .HasColumnName("ordem");
+
+                b.Property<string>("Dicionario")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("dicionario");
+
+                b.Property<NpgsqlTsVector>("Palavras")
+                    .HasColumnType("tsvector")
+                    .HasColumnName("palavras");
+
+                b.Property<string>("Texto")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("texto");
+
+                b.Property<Vector>("Vetor")
+                    .HasColumnType("vector")
+                    .HasColumnName("vetor");
+
+                b.HasKey("LivroId", "Pagina", "Ordem")
+                    .HasName("pk_trechos");
+
+                b.ToTable("trechos");
             });
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.Contas.Convite", b =>
@@ -364,6 +420,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_paginas_livros_livro_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Biblioteca.Trecho", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Biblioteca.Livro", null)
+                    .WithMany()
+                    .HasForeignKey("LivroId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_trechos_livros_livro_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

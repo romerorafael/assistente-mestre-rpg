@@ -42,6 +42,40 @@ public sealed class BibliotecaTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task DonoAbreOPdfOriginalEOutroMestreNao()
+    {
+        using var dono = await api.CriarMestreLogadoAsync();
+        using var outro = await api.CriarMestreLogadoAsync();
+        var pdf = PdfDeTeste.Criar(PdfDeTeste.TextoPadrao);
+        var livro = await dono.EnviarLivroComSucessoAsync(pdf);
+
+        using var doDono = await dono.Http.GetAsync(new Uri($"/api/livros/{livro.Id}/arquivo", UriKind.Relative), Cancelamento);
+        using var doOutro = await outro.Http.GetAsync(new Uri($"/api/livros/{livro.Id}/arquivo", UriKind.Relative), Cancelamento);
+
+        Assert.Equal(HttpStatusCode.OK, doDono.StatusCode);
+        Assert.Equal("application/pdf", doDono.Content.Headers.ContentType?.MediaType);
+        Assert.Null(doDono.Content.Headers.ContentDisposition); // abre no navegador, não baixa
+        Assert.Contains("no-store", doDono.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(pdf, await doDono.Content.ReadAsByteArrayAsync(Cancelamento));
+        Assert.Equal(HttpStatusCode.NotFound, doOutro.StatusCode);
+    }
+
+    [Fact]
+    public async Task PdfOriginalAceitaLeituraPorPartes()
+    {
+        using var dono = await api.CriarMestreLogadoAsync();
+        var pdf = PdfDeTeste.Criar(PdfDeTeste.TextoPadrao);
+        var livro = await dono.EnviarLivroComSucessoAsync(pdf);
+        using var pedido = new HttpRequestMessage(HttpMethod.Get, $"/api/livros/{livro.Id}/arquivo");
+        pedido.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 4);
+
+        using var resposta = await dono.Http.SendAsync(pedido, Cancelamento);
+
+        Assert.Equal(HttpStatusCode.PartialContent, resposta.StatusCode);
+        Assert.Equal("%PDF-"u8.ToArray(), await resposta.Content.ReadAsByteArrayAsync(Cancelamento));
+    }
+
+    [Fact]
     public async Task PdfComMaioriaDasPaginasSemTextoPareceEscaneado()
     {
         using var mestre = await api.CriarMestreLogadoAsync();

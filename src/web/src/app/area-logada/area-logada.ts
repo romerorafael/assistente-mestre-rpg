@@ -1,17 +1,23 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Sessao } from '../contas/sessao';
 
 /** Moldura das telas logadas: cabeçalho com a conta e o conteúdo da rota abaixo. */
 @Component({
   selector: 'app-area-logada',
-  imports: [RouterLink, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <header class="topo">
       <a class="marca" routerLink="/" aria-label="Assistente do Mestre, biblioteca">
         <span class="fita" aria-hidden="true"></span>
         <span>Assistente do Mestre</span>
       </a>
+      <nav class="navegacao" aria-label="Seções">
+        <a routerLink="/" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+          Biblioteca
+        </a>
+        <a routerLink="/consulta" routerLinkActive="ativo" ariaCurrentWhenActive="page">Consulta</a>
+      </nav>
       <div class="conta">
         {{ sessao.usuario()?.email }}
         <button type="button" class="secundario" (click)="sair()">Sair</button>

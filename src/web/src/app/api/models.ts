@@ -9,5 +9,7 @@ export type { LivroDetalheResposta } from './models/livro-detalhe-resposta';
 export type { LivroResposta } from './models/livro-resposta';
 export type { LoginRequisicao } from './models/login-requisicao';
 export type { PaginaResposta } from './models/pagina-resposta';
+export type { PerguntaRequisicao } from './models/pergunta-requisicao';
 export type { SituacaoLivro } from './models/situacao-livro';
+export type { TrechoEncontrado } from './models/trecho-encontrado';
 export type { UsuarioResposta } from './models/usuario-resposta';

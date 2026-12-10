@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
 using AssistenteMestre.Api.Features.Biblioteca;
+using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Infraestrutura;
+using AssistenteMestre.Api.Infraestrutura.Ia;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
@@ -34,11 +36,13 @@ builder.Services.AddOpenApi(opcoes => opcoes.OpenApiVersion = OpenApiSpecVersion
 // A configuração é lida quando o serviço é criado, não agora: assim os testes
 // conseguem trocar a string de conexão.
 builder.Services.AddDbContext<AppDbContext>((services, options) => options
-    .UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Banco"))
+    .UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Banco"), npgsql => npgsql.UseVector())
     .UseSnakeCaseNamingConvention());
 
 builder.Services.AddContas();
+builder.Services.AddIa();
 builder.Services.AddBiblioteca();
+builder.Services.AddConsulta();
 builder.Services.AddProtecaoCsrf();
 
 var app = builder.Build();
@@ -48,6 +52,14 @@ if (ComandoConvite.EhComando(args))
 {
     await BancoDeDados.AtualizarAsync(app.Services);
     Environment.ExitCode = await ComandoConvite.ExecutarAsync(app.Services, args);
+    return;
+}
+
+// Linha de comando: `dotnet run --project src/Api -- avaliacao busca gabarito.json --email ...`.
+if (ComandoAvaliacao.EhComando(args))
+{
+    await BancoDeDados.AtualizarAsync(app.Services);
+    Environment.ExitCode = await ComandoAvaliacao.ExecutarAsync(app.Services, args);
     return;
 }
 
@@ -76,6 +88,7 @@ app.UseRateLimiter();
 var api = app.MapGroup("/api").ValidarCsrf();
 api.MapContas();
 api.MapBiblioteca();
+api.MapConsulta();
 
 // Rotas do Angular (/entrar, /cadastro...) devolvem index.html; /api/* nunca.
 app.MapFallbackToFile("{*caminho:regex(^(?!api/).*$)}", "index.html");

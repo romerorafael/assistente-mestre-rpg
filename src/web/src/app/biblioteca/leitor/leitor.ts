@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, resource } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { errosDoServidor } from '../../contas/mensagem-de-erro';
-import { BibliotecaDados } from '../biblioteca-dados';
+import { BibliotecaDados, enderecoDoPdf } from '../biblioteca-dados';
 
 /**
  * Texto extraído, página por página. A página exibida é a do PDF (ADR 0014).
@@ -49,6 +49,12 @@ import { BibliotecaDados } from '../biblioteca-dados';
       @if (pagina.error()) {
         <p class="erro" role="alert">{{ mensagem(pagina.error()) }}</p>
       } @else if (pagina.value(); as atual) {
+        <p class="dica">
+          <a [href]="enderecoDoPdf(atual.numero)" target="_blank" rel="noopener">
+            Abrir o PDF original nesta página
+          </a>
+          para conferir a extração.
+        </p>
         @if (!atual.temTexto) {
           <p class="aviso" data-tom="atencao">
             Esta página não tem texto extraído (provavelmente é uma imagem) e fica fora da consulta.
@@ -90,6 +96,10 @@ export class Leitor {
     params: () => (this.livro.value() ? { id: this.id(), numero: this.numero() } : undefined),
     loader: ({ params }) => this.dados.pagina(params.id, params.numero),
   });
+
+  protected enderecoDoPdf(numero: number): string {
+    return enderecoDoPdf(this.id(), numero);
+  }
 
   /** A página fica na URL: dá para recarregar, voltar e guardar o link. */
   protected irPara(numero: number): void {

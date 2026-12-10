@@ -272,6 +272,108 @@
           }
         }
       }
+    },
+    "/api/livros/{id}/arquivo": {
+      "get": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "O PDF original, para abrir no visualizador do navegador na página citada (ADR 0013).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/consulta/trechos": {
+      "post": {
+        "tags": [
+          "Consulta"
+        ],
+        "summary": "Trechos dos livros do mestre mais relacionados à pergunta (busca híbrida).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrechoEncontrado"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/consulta/resposta": {
+      "post": {
+        "tags": [
+          "Consulta"
+        ],
+        "summary": "Responde com base nos livros do mestre, por SSE: fontes, texto aos pedaços e fim.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntaRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "x-oai-itemSchema": {
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "data": { },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -427,7 +529,11 @@
           "paginasSemTexto",
           "pareceEscaneado",
           "enviadoEm",
-          "processadoEm"
+          "processadoEm",
+          "prontoParaConsulta",
+          "trechosIndexados",
+          "totalTrechos",
+          "erroDaIndexacao"
         ],
         "type": "object",
         "properties": {
@@ -496,6 +602,23 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "prontoParaConsulta": {
+            "type": "boolean"
+          },
+          "trechosIndexados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalTrechos": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "erroDaIndexacao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -548,6 +671,18 @@
           }
         }
       },
+      "PerguntaRequisicao": {
+        "required": [
+          "pergunta"
+        ],
+        "type": "object",
+        "properties": {
+          "pergunta": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        }
+      },
       "SituacaoLivro": {
         "enum": [
           "Pendente",
@@ -555,6 +690,43 @@
           "Concluido",
           "Falhou"
         ]
+      },
+      "TrechoEncontrado": {
+        "required": [
+          "livroId",
+          "livro",
+          "pagina",
+          "paginaImpressa",
+          "ordem",
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "livroId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "livro": {
+            "type": "string"
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paginaImpressa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ordem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "texto": {
+            "type": "string"
+          }
+        }
       },
       "UsuarioResposta": {
         "required": [
@@ -577,6 +749,9 @@
   "tags": [
     {
       "name": "Biblioteca"
+    },
+    {
+      "name": "Consulta"
     },
     {
       "name": "Contas"

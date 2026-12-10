@@ -6,15 +6,19 @@ export interface LivroResposta {
   edicao: (string | null);
   enviadoEm: string;
   erro: (string | null);
+  erroDaIndexacao: (string | null);
   id: string;
   idioma: string;
   nomeArquivo: string;
   paginasSemTexto: (number | null);
   pareceEscaneado: boolean;
   processadoEm: (string | null);
+  prontoParaConsulta: boolean;
   sistema: (string | null);
   situacao: SituacaoLivro;
   tamanhoBytes: number;
   titulo: string;
   totalPaginas: (number | null);
+  totalTrechos: number;
+  trechosIndexados: number;
 }

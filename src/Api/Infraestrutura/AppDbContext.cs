@@ -16,10 +16,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Convite> Convites => Set<Convite>();
     public DbSet<Livro> Livros => Set<Livro>();
     public DbSet<PaginaDoLivro> Paginas => Set<PaginaDoLivro>();
+    public DbSet<Trecho> Trechos => Set<Trecho>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // Extensão de vetores (ADR 0004), já presente na imagem pgvector do Docker.
+        builder.HasPostgresExtension("vector");
 
         builder.Entity<Usuario>().ToTable("usuarios");
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("usuario_claims");
@@ -47,6 +51,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             livro.Property(l => l.Idioma).HasMaxLength(Livro.TamanhoMaximoIdioma);
             livro.Property(l => l.NomeArquivo).HasMaxLength(Livro.TamanhoMaximoNomeArquivo);
             livro.Property(l => l.Erro).HasMaxLength(Livro.TamanhoMaximoErro);
+            livro.Property(l => l.ErroDaIndexacao).HasMaxLength(Livro.TamanhoMaximoErro);
+            livro.Property(l => l.ModeloDosVetores).HasMaxLength(Livro.TamanhoMaximoModelo);
             // Texto em vez de número: a consulta da fila fica legível, e reordenar o enum não corrompe dados.
             livro.Property(l => l.Situacao).HasConversion<string>().HasMaxLength(20);
             livro.HasIndex(l => new { l.MestreId, l.EnviadoEm });
@@ -59,6 +65,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             pagina.HasKey(p => new { p.LivroId, p.Numero });
             pagina.HasOne<Livro>().WithMany().HasForeignKey(p => p.LivroId).OnDelete(DeleteBehavior.Cascade);
             pagina.Property(p => p.NumeroImpresso).HasMaxLength(PaginaDoLivro.TamanhoMaximoNumeroImpresso);
+        });
+
+        builder.Entity<Trecho>(trecho =>
+        {
+            trecho.ToTable("trechos");
+            // A chave também é o desempate fixo da busca: mesma pergunta, mesma ordem.
+            trecho.HasKey(t => new { t.LivroId, t.Pagina, t.Ordem });
+            trecho.HasOne<Livro>().WithMany().HasForeignKey(t => t.LivroId).OnDelete(DeleteBehavior.Cascade);
+            trecho.Property(t => t.Dicionario).HasMaxLength(30);
+            // Sem dimensão fixa: trocar o modelo de vetores não exige mudar a tabela. Sem
+            // índice vetorial: a comparação exata bastou para este volume na fatia 0.
+            trecho.Property(t => t.Vetor).HasColumnType("vector");
         });
     }
 }

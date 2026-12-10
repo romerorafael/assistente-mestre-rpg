@@ -8,6 +8,8 @@ export interface DescricaoDaSituacao {
   tom: TomDoAviso;
   /** Explicação para o mestre, quando há algo a saber. */
   aviso: string | null;
+  /** Preparo para a consulta (trechos e vetores), só para livros já lidos. */
+  consulta: { texto: string; tom: TomDoAviso } | null;
   /** Ainda vai mudar: a tela continua consultando a API. */
   emAndamento: boolean;
 }
@@ -16,22 +18,42 @@ export interface DescricaoDaSituacao {
 export function descreverSituacao(livro: LivroResposta): DescricaoDaSituacao {
   switch (livro.situacao) {
     case 'Pendente':
-      return { rotulo: 'Na fila', tom: 'neutro', aviso: null, emAndamento: true };
+      return { rotulo: 'Na fila', tom: 'neutro', aviso: null, consulta: null, emAndamento: true };
     case 'Processando':
-      return { rotulo: 'Lendo o PDF…', tom: 'neutro', aviso: null, emAndamento: true };
+      return { rotulo: 'Lendo o PDF…', tom: 'neutro', aviso: null, consulta: null, emAndamento: true };
     case 'Falhou':
       return {
         rotulo: 'Falhou',
         tom: 'erro',
         aviso: livro.erro ?? 'O PDF não pôde ser lido.',
+        consulta: null,
         emAndamento: false,
       };
-    case 'Concluido':
-      return { ...descreverConcluido(livro), emAndamento: false };
+    case 'Concluido': {
+      const consulta = descreverConsulta(livro);
+      return { ...descreverConcluido(livro), consulta, emAndamento: consulta?.tom === 'neutro' };
+    }
   }
 }
 
-function descreverConcluido(livro: LivroResposta): Omit<DescricaoDaSituacao, 'emAndamento'> {
+/** Nada quando está pronto: o aviso só aparece enquanto falta algo. */
+function descreverConsulta(livro: LivroResposta): DescricaoDaSituacao['consulta'] {
+  if (livro.erroDaIndexacao) {
+    return { texto: livro.erroDaIndexacao, tom: 'erro' };
+  }
+  if (livro.prontoParaConsulta) {
+    return null;
+  }
+  if (livro.totalTrechos === 0) {
+    return { texto: 'Na fila para a consulta.', tom: 'neutro' };
+  }
+  return {
+    texto: `Preparando para a consulta: ${livro.trechosIndexados} de ${livro.totalTrechos} trechos.`,
+    tom: 'neutro',
+  };
+}
+
+function descreverConcluido(livro: LivroResposta): Pick<DescricaoDaSituacao, 'rotulo' | 'tom' | 'aviso'> {
   const total = livro.totalPaginas ?? 0;
   const semTexto = livro.paginasSemTexto ?? 0;
   const rotulo = `${total} ${total === 1 ? 'página' : 'páginas'}`;
