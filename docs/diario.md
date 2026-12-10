@@ -299,3 +299,5 @@ Registro honesto:
 |---|---|---|
 | **Commit das alterações** | Autor | |
 | Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros) e commit, sem push; a medição com o gabarito fica para depois | Claude, a pedido do autor | |
+| **Push** | Autor | |
+| Push do commit da fatia 3 para o GitHub | Claude, a pedido do autor | Os documentos que diziam "sem push" foram corrigidos em seguida, a pedido do autor. |

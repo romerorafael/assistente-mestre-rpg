@@ -1,6 +1,6 @@
 # Fatia 3: consulta com citação
 
-Situação: **implementada e testada em 2026-12-05, commitada em 2026-12-09, sem push**. Falta a medição da busca com o gabarito do autor. O passo a passo de quem fez o quê está em [diario.md](diario.md).
+Situação: **implementada e testada em 2026-12-05, commitada e enviada em 2026-12-09**. Falta a medição da busca com o gabarito do autor. O passo a passo de quem fez o quê está em [diario.md](diario.md).
 
 ## Entregue
 
