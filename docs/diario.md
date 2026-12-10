@@ -301,3 +301,19 @@ Registro honesto:
 | Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros) e commit, sem push; a medição com o gabarito fica para depois | Claude, a pedido do autor | |
 | **Push** | Autor | |
 | Push do commit da fatia 3 para o GitHub | Claude, a pedido do autor | Os documentos que diziam "sem push" foram corrigidos em seguida, a pedido do autor. |
+
+### 5. Medição com o gabarito
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Pergunta sobre o formato do gabarito** | Autor | |
+| Formato, critérios das perguntas e como achar a página do PDF | Claude | |
+| **Gabarito com 10 perguntas, respostas e páginas** | Autor | Escrito pelo autor, guardado fora do repositório. |
+| Título real trocado pelo título da conta de teste no arquivo local; medição com 3 repetições: 7 de 10, MRR 0,62, nenhuma instável | Claude | Só números foram registrados. |
+| Investigação dos 3 erros só com números de página (busca por termo no banco, sem exibir texto) | Claude | Em duas perguntas o termo aparece em outra página; com ela, ambas vão à posição 1 (9 de 10, MRR 0,82). A terceira é um erro real: termo presente em 88 páginas. A confirmação das páginas fica com o autor. |
+| **Confirmação: as respostas das perguntas 6 e 8 estão nas páginas apontadas pela investigação** | Autor | |
+| Gabarito local corrigido e nova medição: 9 de 10, MRR 0,82, nenhuma instável | Claude | A pergunta 10 continua fora dos 20 primeiros. |
+| Duas saídas para a pergunta 10: aceitar o limite ou reformular a pergunta com a IA antes da busca | Claude | A reformulação custaria segundos numa resposta já perto do limite de 15 s. |
+| **Testar a reformulação** | Autor | |
+| Experimento com duas formas (termos e sinônimos; parágrafo hipotético), a reescrita somada à pergunta original na fusão RRF | Claude | Termos: 9 de 10, MRR 0,86, pergunta 10 na posição 17. Hipotético: 9 de 10, MRR 0,61, posição 19. As duas somam ~13 a 16 s por consulta. |
+| Experimento descartado e código desfeito | Claude | Não resolve a pergunta 10 e passa do limite de tempo. Ficam só os números na documentação. |

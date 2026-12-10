@@ -1,6 +1,6 @@
 # Fatia 3: consulta com citação
 
-Situação: **implementada e testada em 2026-12-05, commitada e enviada em 2026-12-09**. Falta a medição da busca com o gabarito do autor. O passo a passo de quem fez o quê está em [diario.md](diario.md).
+Situação: **implementada e testada em 2026-12-05, commitada e enviada em 2026-12-09**. Busca medida com o gabarito do autor em 2026-12-09: 9 de 10, MRR 0,82; a reformulação da pergunta pela IA foi testada e descartada. O passo a passo de quem fez o quê está em [diario.md](diario.md).
 
 ## Entregue
 
@@ -76,6 +76,34 @@ Docker, PostgreSQL, API, `ng serve`, o app do Claude, o painel do navegador e o 
 - A pergunta sem resposta ("cavalgar dragões") disse que não encontrou, sem inventar, mas citou os três trechos para a ausência.
 - Os 5,4 s até as fontes são a troca de modelos na placa: os dois não cabem juntos (fatia 0). `"CamadasNaPlacaVetores": 0` põe os vetores no processador. A fatia 0 mediu 2 a 5 s por pergunta assim, com mais RAM.
 
+## Medição da busca com o gabarito (2026-12-09)
+
+O autor escreveu 10 perguntas sobre um dos livros reais, fora do Git. Só os números abaixo foram registrados. Comando com 3 repetições, acerto = página certa entre os 6 trechos enviados à IA.
+
+| Medida | Primeira rodada | Gabarito corrigido |
+|---|---|---|
+| Acertos | 7 de 10 | **9 de 10** (8 na posição 1, 1 na posição 5) |
+| MRR | 0,62 | **0,82** |
+| Resultados instáveis entre repetições | 0 | 0 |
+| Busca no banco (mediana) | 96 ms | 130 ms |
+
+A investigação dos erros da primeira rodada usou só números de página, sem ler o texto:
+
+- **Perguntas 6 e 8:** o termo central da pergunta não aparecia na página indicada, e sim em outra. O autor confirmou que a resposta está nessa outra página e corrigiu o gabarito; com ela, as duas ficam na posição 1. Eram erros do gabarito, não da busca.
+- **Pergunta 10:** erro real. O termo principal aparece em 88 páginas do livro, e a pergunta não tem outra palavra que distinga a página certa. Nem a lista por palavras nem a por significado a trazem.
+
+### Experimento: reformular a pergunta com a IA antes da busca
+
+A IA reescrevia a pergunta, e a reescrita entrava como mais duas listas na fusão RRF, ao lado da pergunta original. Duas formas, com o mesmo gabarito e 2 repetições:
+
+| Forma | Acertos | MRR | Pergunta 10 | Tempo a mais por consulta |
+|---|---|---|---|---|
+| Sem reformular | 9 de 10 | 0,82 | fora dos 20 | — |
+| Termos e sinônimos | 9 de 10 | 0,86 | posição 17 | ~8,7 s da IA + ~5 s da troca de modelos na placa |
+| Parágrafo hipotético (HyDE) | 9 de 10 | 0,61 | posição 19 | ~10,3 s da IA + ~5,7 s da troca |
+
+Nenhuma resolveu a pergunta 10, e as duas levariam o primeiro texto de ~14 s para perto de 27 s, acima do limite de 15 s do discovery. **Descartado:** o código do experimento foi desfeito. Para perguntas de termo muito comum, o mestre precisa ser mais específico.
+
 ## Problemas encontrados e corrigidos
 
 1. **Colunas do `SqlQuery`.** O EF aplica o `snake_case` também ao tipo do resultado, então os apelidos `"LivroId"` não eram achados. Agora as colunas são `livro_id`, `pagina_impressa` etc.
@@ -98,7 +126,6 @@ Docker, PostgreSQL, API, `ng serve`, o app do Claude, o painel do navegador e o 
 
 ## Pendente
 
-- **Gabarito do autor** (umas 10 perguntas, fora do Git) e a medição com `avaliacao busca`: acertos entre os 6, MRR e estabilidade.
 - Conferir no leitor páginas com colunas e tabelas (pendência da fatia 2), agora também abrindo o PDF original ao lado.
 - Medir a memória com a IDE aberta (pendência da fatia 1).
 - Conta de teste `consulta-teste@exemplo.com` e o PDF de demonstração criados no banco local. Um convite de teste sobrou da fatia 2.
