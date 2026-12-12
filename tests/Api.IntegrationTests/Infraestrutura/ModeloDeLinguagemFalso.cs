@@ -32,6 +32,11 @@ public sealed class ModeloDeLinguagemFalso : IModeloDeLinguagem
 
     public int Chamadas { get; private set; }
 
+    public int Aquecimentos { get; private set; }
+
+    /// <summary>keep_alive pedido na última chamada; nulo quando vale o padrão.</summary>
+    public string? UltimoManterCarregado { get; private set; }
+
     public void Restaurar()
     {
         Roteiro = RoteiroPadrao;
@@ -42,21 +47,38 @@ public sealed class ModeloDeLinguagemFalso : IModeloDeLinguagem
     }
 
     public Task<string> GerarJsonAsync(
-        IReadOnlyList<MensagemDoChat> mensagens, JsonElement esquema, int maximoDeTokens, CancellationToken cancelamento)
+        IReadOnlyList<MensagemDoChat> mensagens,
+        JsonElement esquema,
+        int maximoDeTokens,
+        CancellationToken cancelamento,
+        string? manterCarregado = null)
     {
         Chamadas++;
         UltimasMensagens = mensagens;
         UltimoEsquema = esquema;
+        UltimoManterCarregado = manterCarregado;
         return FalharNoJson
             ? throw new IaIndisponivelException("A IA local não respondeu. Confira se o Ollama está aberto.")
             : Task.FromResult(Json);
     }
 
+    public Task AquecerAsync(string manterCarregado, CancellationToken cancelamento)
+    {
+        Aquecimentos++;
+        UltimoManterCarregado = manterCarregado;
+        return FalharNoJson
+            ? throw new IaIndisponivelException("A IA local não respondeu. Confira se o Ollama está aberto.")
+            : Task.CompletedTask;
+    }
+
     public async IAsyncEnumerable<string> ResponderAsync(
-        IReadOnlyList<MensagemDoChat> mensagens, [EnumeratorCancellation] CancellationToken cancelamento)
+        IReadOnlyList<MensagemDoChat> mensagens,
+        [EnumeratorCancellation] CancellationToken cancelamento,
+        AjustesDaChamada? ajustes = null)
     {
         Chamadas++;
         UltimasMensagens = mensagens;
+        UltimoManterCarregado = ajustes?.ManterCarregado;
         for (var i = 0; i < Roteiro.Length; i++)
         {
             if (i == FalharDepoisDe)

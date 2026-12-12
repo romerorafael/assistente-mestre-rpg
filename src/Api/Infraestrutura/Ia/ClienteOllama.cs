@@ -41,7 +41,8 @@ public sealed partial class ClienteOllama(HttpClient http, IOptions<IaOpcoes> op
 
     public async IAsyncEnumerable<string> ResponderAsync(
         IReadOnlyList<MensagemDoChat> mensagens,
-        [EnumeratorCancellation] CancellationToken cancelamento)
+        [EnumeratorCancellation] CancellationToken cancelamento,
+        AjustesDaChamada? ajustes = null)
     {
         var ia = opcoes.Value;
         var pedido = new PedidoDeChat(
@@ -49,8 +50,8 @@ public sealed partial class ClienteOllama(HttpClient http, IOptions<IaOpcoes> op
             mensagens.Select(m => new MensagemOllama(Papel(m.Papel), m.Conteudo)).ToList(),
             Stream: true,
             Think: false, // sem raciocínio estendido: na fatia 0 ele levou 135 s numa consulta curta
-            ia.ManterCarregado,
-            new OpcoesDoModelo(ia.CamadasNaPlacaResposta, ia.TamanhoDoContexto, ia.MaximoDeTokens));
+            ajustes?.ManterCarregado ?? ia.ManterCarregado,
+            new OpcoesDoModelo(ia.CamadasNaPlacaResposta, ia.TamanhoDoContexto, ajustes?.MaximoDeTokens ?? ia.MaximoDeTokens));
 
         // ResponseHeadersRead: o texto é lido conforme chega, sem esperar a resposta inteira.
         using var resposta = await EnviarAsync(
@@ -83,7 +84,11 @@ public sealed partial class ClienteOllama(HttpClient http, IOptions<IaOpcoes> op
     }
 
     public async Task<string> GerarJsonAsync(
-        IReadOnlyList<MensagemDoChat> mensagens, JsonElement esquema, int maximoDeTokens, CancellationToken cancelamento)
+        IReadOnlyList<MensagemDoChat> mensagens,
+        JsonElement esquema,
+        int maximoDeTokens,
+        CancellationToken cancelamento,
+        string? manterCarregado = null)
     {
         var ia = opcoes.Value;
         var pedido = new PedidoDeChat(
@@ -91,7 +96,7 @@ public sealed partial class ClienteOllama(HttpClient http, IOptions<IaOpcoes> op
             mensagens.Select(m => new MensagemOllama(Papel(m.Papel), m.Conteudo)).ToList(),
             Stream: false,
             Think: false,
-            ia.ManterCarregado,
+            manterCarregado ?? ia.ManterCarregado,
             new OpcoesDoModelo(ia.CamadasNaPlacaResposta, ia.TamanhoDoContexto, maximoDeTokens),
             Format: esquema);
 
@@ -106,6 +111,24 @@ public sealed partial class ClienteOllama(HttpClient http, IOptions<IaOpcoes> op
         }
 
         return corpo?.Message?.Content ?? string.Empty;
+    }
+
+    public async Task AquecerAsync(string manterCarregado, CancellationToken cancelamento)
+    {
+        var ia = opcoes.Value;
+        // Chat sem mensagens: o Ollama só carrega o modelo. As opções precisam ser as mesmas das
+        // chamadas de verdade (placa e contexto); com outro num_ctx, ele recarregaria no primeiro pedido.
+        var pedido = new PedidoDeChat(
+            ia.ModeloDeResposta,
+            [],
+            Stream: false,
+            Think: false,
+            manterCarregado,
+            new OpcoesDoModelo(ia.CamadasNaPlacaResposta, ia.TamanhoDoContexto));
+        using var resposta = await EnviarAsync(
+            new HttpRequestMessage(HttpMethod.Post, "api/chat") { Content = JsonContent.Create(pedido, options: Json) },
+            HttpCompletionOption.ResponseContentRead,
+            cancelamento);
     }
 
     private static string Papel(PapelNoChat papel) => papel switch

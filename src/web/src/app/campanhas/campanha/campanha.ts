@@ -11,6 +11,7 @@ import { RegrasDaCasa } from '../../regras-da-casa/regras-da-casa';
 import { Jogadores } from '../jogadores/jogadores';
 import { Elementos } from '../elementos/elementos';
 import { Propostas } from '../../preparacao/propostas';
+import { Sessoes } from '../../sessoes/sessoes';
 
 const TEXTO_VAZIO: TextoDaCampanha = {
   nome: '',
@@ -24,7 +25,7 @@ const TEXTO_VAZIO: TextoDaCampanha = {
 /** Página de uma campanha: o texto do mestre e os livros que ela consulta. */
 @Component({
   selector: 'app-campanha',
-  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, Jogadores, Elementos, Propostas, RegrasDaCasa],
+  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, Jogadores, Sessoes, Elementos, Propostas, RegrasDaCasa],
   template: `
     <a class="voltar" routerLink="/campanhas">← Campanhas</a>
     @if (campanha.error()) {
@@ -143,6 +144,7 @@ const TEXTO_VAZIO: TextoDaCampanha = {
       </section>
 
       <app-jogadores [campanhaId]="atual.id" />
+      <app-sessoes [campanhaId]="atual.id" />
       <app-elementos [campanhaId]="atual.id" [atualizacao]="elementosAtualizados()" />
       <app-propostas [campanhaId]="atual.id" (aprovada)="aoAprovar($event)" />
       @if (avisoDaProposta()) {

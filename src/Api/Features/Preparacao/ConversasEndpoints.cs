@@ -90,7 +90,7 @@ public static partial class ConversasEndpoints
         }
 
         var conversas = await db.Conversas.AsNoTracking()
-            .Where(c => c.CampanhaId == campanhaId)
+            .Where(c => c.CampanhaId == campanhaId && c.Modo == ModoDaConversa.Preparacao)
             .OrderByDescending(c => c.AtualizadaEm)
             .Select(c => new ConversaResumo(c.Id, c.Titulo, c.AtualizadaEm, db.Mensagens.Count(m => m.ConversaId == c.Id)))
             .ToArrayAsync(cancelamento);
@@ -112,7 +112,7 @@ public static partial class ConversasEndpoints
         }
 
         var limite = opcoes.Value.ConversasPorCampanha;
-        if (await db.Conversas.CountAsync(c => c.CampanhaId == campanhaId, cancelamento) >= limite)
+        if (await db.Conversas.CountAsync(c => c.CampanhaId == campanhaId && c.Modo == ModoDaConversa.Preparacao, cancelamento) >= limite)
         {
             return Limite($"Limite de {limite} conversas por campanha atingido. Exclua alguma antiga.");
         }
@@ -207,7 +207,7 @@ public static partial class ConversasEndpoints
 
         // Mensagens e fontes saem junto (cascade no banco).
         var excluidas = await db.Conversas
-            .Where(c => c.Id == conversaId && c.CampanhaId == campanhaId)
+            .Where(c => c.Id == conversaId && c.CampanhaId == campanhaId && c.Modo == ModoDaConversa.Preparacao)
             .ExecuteDeleteAsync(cancelamento);
         return excluidas == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
     }
@@ -422,7 +422,10 @@ public static partial class ConversasEndpoints
             campanha.Nome, campanha.Sistema, campanha.Edicao, campanha.Ambientacao, campanha.HistoriaTroncal, elementos, personagens);
     }
 
-    /// <summary>A campanha é do mestre (regra 1) e a conversa é desta campanha.</summary>
+    /// <summary>
+    /// A campanha é do mestre (regra 1) e a conversa é de preparação desta campanha. A conversa da
+    /// Mesa tem rotas próprias, e pelas da preparação responde 404 (decisão 4 da fatia 6).
+    /// </summary>
     internal static async Task<Conversa?> ConversaDoMestreAsync(
         AppDbContext db, ClaimsPrincipal principal, Guid campanhaId, Guid conversaId, CancellationToken cancelamento, bool rastrear = false)
     {
@@ -432,7 +435,8 @@ public static partial class ConversasEndpoints
         }
 
         var consulta = rastrear ? db.Conversas : db.Conversas.AsNoTracking();
-        return await consulta.SingleOrDefaultAsync(c => c.Id == conversaId && c.CampanhaId == campanhaId, cancelamento);
+        return await consulta.SingleOrDefaultAsync(
+            c => c.Id == conversaId && c.CampanhaId == campanhaId && c.Modo == ModoDaConversa.Preparacao, cancelamento);
     }
 
     private static MensagemResposta Resposta(MensagemDaConversa m, FonteGuardada[] fontes) =>

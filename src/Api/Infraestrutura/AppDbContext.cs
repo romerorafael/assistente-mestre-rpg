@@ -3,6 +3,7 @@ using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Features.Preparacao;
 using AssistenteMestre.Api.Features.RegrasDaCasa;
+using AssistenteMestre.Api.Features.Sessoes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<MensagemDaConversa> Mensagens => Set<MensagemDaConversa>();
     public DbSet<FonteDaMensagem> FontesDasMensagens => Set<FonteDaMensagem>();
     public DbSet<Proposta> Propostas => Set<Proposta>();
+    public DbSet<Sessao> Sessoes => Set<Sessao>();
+    public DbSet<PresencaNaSessao> PresencasNasSessoes => Set<PresencaNaSessao>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -169,12 +172,37 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             elemento.HasIndex(e => e.CampanhaId);
         });
 
+        builder.Entity<Sessao>(sessao =>
+        {
+            sessao.ToTable("sessoes");
+            sessao.HasKey(s => s.Id);
+            sessao.HasOne<Campanha>().WithMany().HasForeignKey(s => s.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            sessao.Property(s => s.Plano).HasMaxLength(Sessao.TamanhoMaximoPlano);
+            sessao.Property(s => s.Versao).IsRowVersion();
+            sessao.HasIndex(s => new { s.CampanhaId, s.Data });
+        });
+
+        builder.Entity<PresencaNaSessao>(presenca =>
+        {
+            presenca.ToTable("presencas_nas_sessoes");
+            presenca.HasKey(p => new { p.SessaoId, p.PersonagemId });
+            presenca.HasOne<Sessao>().WithMany().HasForeignKey(p => p.SessaoId).OnDelete(DeleteBehavior.Cascade);
+            // Excluir o personagem tira-o das sessões; a sessão continua.
+            presenca.HasOne<Personagem>().WithMany().HasForeignKey(p => p.PersonagemId).OnDelete(DeleteBehavior.Cascade);
+            presenca.HasIndex(p => p.PersonagemId);
+        });
+
         builder.Entity<Conversa>(conversa =>
         {
             conversa.ToTable("conversas");
             conversa.HasKey(c => c.Id);
             conversa.HasOne<Campanha>().WithMany().HasForeignKey(c => c.CampanhaId).OnDelete(DeleteBehavior.Cascade);
             conversa.Property(c => c.Titulo).HasMaxLength(Conversa.TamanhoMaximoTitulo);
+            // Texto, como o tipo do elemento. As conversas que já existiam viram de preparação na migration.
+            conversa.Property(c => c.Modo).HasConversion<string>().HasMaxLength(20);
+            // Excluir a sessão exclui a conversa da Mesa dela, com as mensagens.
+            conversa.HasOne<Sessao>().WithMany().HasForeignKey(c => c.SessaoId).OnDelete(DeleteBehavior.Cascade);
+            conversa.HasIndex(c => c.SessaoId).IsUnique();
             conversa.HasIndex(c => new { c.CampanhaId, c.AtualizadaEm });
         });
 
@@ -184,6 +212,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             mensagem.HasKey(m => m.Id);
             mensagem.HasOne<Conversa>().WithMany().HasForeignKey(m => m.ConversaId).OnDelete(DeleteBehavior.Cascade);
             mensagem.Property(m => m.Texto).HasMaxLength(MensagemDaConversa.TamanhoMaximoTexto);
+            mensagem.Property(m => m.Opcoes).HasColumnType("jsonb");
+            // O detalhe sai junto com as opções de onde veio.
+            mensagem.HasOne<MensagemDaConversa>().WithMany().HasForeignKey(m => m.DetalheDe).OnDelete(DeleteBehavior.Cascade);
             mensagem.Property(m => m.Papel).HasConversion<string>().HasMaxLength(20);
             mensagem.Property(m => m.Situacao).HasConversion<string>().HasMaxLength(20);
             // O id é UUID v7 (ordenado pelo tempo): a ordem da conversa sai do índice.

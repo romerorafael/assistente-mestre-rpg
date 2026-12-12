@@ -18,13 +18,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212100434_Propostas";
+    public override string LastMigrationId => "20261212115335_Mesa";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -568,6 +568,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("criada_em");
 
+                b.Property<string>("Modo")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("modo");
+
+                b.Property<Guid?>("SessaoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sessao_id");
+
                 b.Property<string>("Titulo")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -576,6 +586,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_conversas");
+
+                b.HasIndex("SessaoId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_conversas_sessao_id");
 
                 b.HasIndex("CampanhaId", "AtualizadaEm")
                     .HasDatabaseName("ix_conversas_campanha_id_atualizada_em");
@@ -644,6 +658,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("criada_em");
 
+                b.Property<Guid?>("DetalheDe")
+                    .HasColumnType("uuid")
+                    .HasColumnName("detalhe_de");
+
+                b.Property<int?>("OpcaoDetalhada")
+                    .HasColumnType("integer")
+                    .HasColumnName("opcao_detalhada");
+
+                b.Property<string>("Opcoes")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("opcoes");
+
                 b.Property<string>("Papel")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -664,6 +690,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_mensagens");
+
+                b.HasIndex("DetalheDe")
+                    .HasDatabaseName("ix_mensagens_detalhe_de");
 
                 b.HasIndex("ConversaId", "Id")
                     .HasDatabaseName("ix_mensagens_conversa_id_id");
@@ -782,6 +811,68 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_regras_da_casa_mestre_id_campanha_id");
 
                 b.ToTable("regras_da_casa");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Sessoes.PresencaNaSessao", b =>
+            {
+                b.Property<Guid>("SessaoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sessao_id");
+
+                b.Property<Guid>("PersonagemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("personagem_id");
+
+                b.HasKey("SessaoId", "PersonagemId")
+                    .HasName("pk_presencas_nas_sessoes");
+
+                b.HasIndex("PersonagemId")
+                    .HasDatabaseName("ix_presencas_nas_sessoes_personagem_id");
+
+                b.ToTable("presencas_nas_sessoes");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Sessoes.Sessao", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AtualizadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("atualizada_em");
+
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criada_em");
+
+                b.Property<DateOnly>("Data")
+                    .HasColumnType("date")
+                    .HasColumnName("data");
+
+                b.Property<string>("Plano")
+                    .HasMaxLength(1500)
+                    .HasColumnType("character varying(1500)")
+                    .HasColumnName("plano");
+
+                b.Property<uint>("Versao")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_sessoes");
+
+                b.HasIndex("CampanhaId", "Data")
+                    .HasDatabaseName("ix_sessoes_campanha_id_data");
+
+                b.ToTable("sessoes");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -967,6 +1058,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_conversas_campanhas_campanha_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Sessoes.Sessao", null)
+                    .WithMany()
+                    .HasForeignKey("SessaoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_conversas_sessoes_sessao_id");
             });
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.FonteDaMensagem", b =>
@@ -993,6 +1090,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_mensagens_conversas_conversa_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Preparacao.MensagemDaConversa", null)
+                    .WithMany()
+                    .HasForeignKey("DetalheDe")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_mensagens_mensagens_detalhe_de");
             });
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.Proposta", b =>
@@ -1031,6 +1134,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_regras_da_casa_usuarios_mestre_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Sessoes.PresencaNaSessao", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Personagem", null)
+                    .WithMany()
+                    .HasForeignKey("PersonagemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_presencas_nas_sessoes_personagens_personagem_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Sessoes.Sessao", null)
+                    .WithMany()
+                    .HasForeignKey("SessaoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_presencas_nas_sessoes_sessoes_sessao_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Sessoes.Sessao", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_sessoes_campanhas_campanha_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

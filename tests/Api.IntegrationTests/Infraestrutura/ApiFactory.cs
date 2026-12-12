@@ -120,6 +120,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return contagem(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
+    /// <summary>Lê direto no banco, sem a API: para achar um id que nenhuma rota devolve.</summary>
+    public async Task<T> ConsultarAsync<T>(Func<AppDbContext, T> consulta)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return consulta(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
     public static string EmailUnico() => $"mestre-{Guid.NewGuid():N}@exemplo.com";
 
     /// <summary>Copia o cookie XSRF-TOKEN para o cabeçalho, como faz o HttpClient do Angular.</summary>

@@ -125,7 +125,7 @@ public static partial class InstrucoesDePreparacao
 
         Campo(texto, "ambientacao", "A ambientação", campanha.Ambientacao, limites.CaracteresDaAmbientacao, avisos);
         Campo(texto, "historia_troncal", "A história troncal", campanha.HistoriaTroncal, limites.CaracteresDaHistoriaTroncal, avisos);
-        Elementos(texto, campanha.Elementos, limites, avisos);
+        Elementos(texto, campanha.Elementos, limites.CaracteresDosElementos, limites.CaracteresPorElemento, avisos);
 
         if (campanha.Personagens.Count > 0)
         {
@@ -157,7 +157,7 @@ public static partial class InstrucoesDePreparacao
     /// Campo longo vai pelo fim, que costuma ser o mais recente, começando numa palavra inteira.
     /// O mestre é avisado, porque a IA não vai saber o que ficou de fora.
     /// </summary>
-    private static void Campo(StringBuilder texto, string marca, string nome, string? valor, int limite, List<string> avisos)
+    internal static void Campo(StringBuilder texto, string marca, string nome, string? valor, int limite, List<string> avisos)
     {
         if (string.IsNullOrWhiteSpace(valor))
         {
@@ -176,7 +176,9 @@ public static partial class InstrucoesDePreparacao
         texto.Append('<').Append(marca).Append(">\n").Append(Neutralizar(enviado)).Append("\n</").Append(marca).Append(">\n");
     }
 
-    private static void Elementos(StringBuilder texto, IReadOnlyList<ElementoParaIa> elementos, PreparacaoOpcoes limites, List<string> avisos)
+    /// <summary>Uma linha por elemento, dos alterados mais recentemente para os mais antigos, até o teto.</summary>
+    internal static void Elementos(
+        StringBuilder texto, IReadOnlyList<ElementoParaIa> elementos, int caracteres, int caracteresPorElemento, List<string> avisos)
     {
         if (elementos.Count == 0)
         {
@@ -187,8 +189,8 @@ public static partial class InstrucoesDePreparacao
         var usados = 0;
         foreach (var elemento in elementos.OrderByDescending(e => e.AtualizadoEm))
         {
-            var linha = Linha(elemento, limites.CaracteresPorElemento);
-            if (usados + linha.Length > limites.CaracteresDosElementos)
+            var linha = Linha(elemento, caracteresPorElemento);
+            if (usados + linha.Length > caracteres)
             {
                 break;
             }

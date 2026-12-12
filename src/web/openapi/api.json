@@ -1747,6 +1747,397 @@
           }
         }
       }
+    },
+    "/api/campanhas/{campanhaId}/sessoes": {
+      "get": {
+        "tags": [
+          "Sessões"
+        ],
+        "summary": "Sessões da campanha, da mais recente para a mais antiga.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessaoResposta"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sessões"
+        ],
+        "summary": "Cria uma sessão com data, plano e personagens presentes.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaSessao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}": {
+      "put": {
+        "tags": [
+          "Sessões"
+        ],
+        "summary": "Altera a sessão. Responde 409 se outra aba salvou antes.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlteracaoDaSessao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sessões"
+        ],
+        "summary": "Exclui a sessão.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}/mesa": {
+      "get": {
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "A sessão e os passos da Mesa: pedidos, opções e detalhes.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MesaResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}/mesa/aquecer": {
+      "post": {
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "Carrega o modelo de texto na memória antes do primeiro pedido.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}/mesa/pedidos": {
+      "post": {
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "Pede de 2 a 3 opções curtas à IA. Nada altera a campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDaMesa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesGeradas"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}/mesa/opcoes/{mensagemId}/{indice}/detalhe": {
+      "post": {
+        "tags": [
+          "Mesa"
+        ],
+        "summary": "Detalha uma das opções, por SSE. Nada altera a campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mensagemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "indice",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "x-oai-itemSchema": {
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "data": { },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1817,6 +2208,34 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AlteracaoDaSessao": {
+        "type": "object",
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "plano": {
+            "maxLength": 1500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "personagensPresentes": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -2178,6 +2597,30 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DadosDaSessao": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "plano": {
+            "maxLength": 1500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "personagensPresentes": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -2660,6 +3103,61 @@
           }
         }
       },
+      "MensagemDaMesa": {
+        "required": [
+          "id",
+          "papel",
+          "texto",
+          "situacao",
+          "criadaEm",
+          "opcoes",
+          "detalheDe",
+          "opcaoDetalhada"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "papel": {
+            "$ref": "#/components/schemas/PapelNaConversa"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaMensagem"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opcoes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OpcaoDaMesa"
+            }
+          },
+          "detalheDe": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "opcaoDetalhada": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "MensagemRequisicao": {
         "required": [
           "texto"
@@ -2708,6 +3206,24 @@
           }
         }
       },
+      "MesaResposta": {
+        "required": [
+          "sessao",
+          "mensagens"
+        ],
+        "type": "object",
+        "properties": {
+          "sessao": {
+            "$ref": "#/components/schemas/SessaoNaMesa"
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MensagemDaMesa"
+            }
+          }
+        }
+      },
       "NovaConversa": {
         "required": [
           "titulo"
@@ -2739,6 +3255,43 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "OpcaoDaMesa": {
+        "required": [
+          "titulo",
+          "resumo"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "resumo": {
+            "type": "string"
+          }
+        }
+      },
+      "OpcoesGeradas": {
+        "required": [
+          "pedido",
+          "opcoes",
+          "avisos"
+        ],
+        "type": "object",
+        "properties": {
+          "pedido": {
+            "$ref": "#/components/schemas/MensagemDaMesa"
+          },
+          "opcoes": {
+            "$ref": "#/components/schemas/MensagemDaMesa"
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2779,6 +3332,18 @@
           "Mestre",
           "Assistente"
         ]
+      },
+      "PedidoDaMesa": {
+        "required": [
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "texto": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        }
       },
       "PerguntaRequisicao": {
         "required": [
@@ -3002,6 +3567,86 @@
           }
         }
       },
+      "SessaoNaMesa": {
+        "required": [
+          "id",
+          "data",
+          "plano",
+          "presentes",
+          "ausentes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "plano": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "presentes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ausentes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SessaoResposta": {
+        "required": [
+          "id",
+          "data",
+          "plano",
+          "personagensPresentes",
+          "versao",
+          "atualizadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "type": "string",
+            "format": "date"
+          },
+          "plano": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "personagensPresentes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "atualizadaEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SituacaoDaMensagem": {
         "enum": [
           "Completa",
@@ -3139,6 +3784,9 @@
       "name": "Jogadores e personagens"
     },
     {
+      "name": "Mesa"
+    },
+    {
       "name": "Preparação"
     },
     {
@@ -3146,6 +3794,9 @@
     },
     {
       "name": "Segurança"
+    },
+    {
+      "name": "Sessões"
     }
   ]
 }

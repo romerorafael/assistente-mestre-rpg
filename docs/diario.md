@@ -594,3 +594,77 @@ Correção do registro da fatia 4: o histórico do CI mostra que as três execu�
 | O `src/web/angular.json` apareceu modificado (`"analytics": false`, a telemetria do Angular CLI desligada) sem que esta etapa tenha mexido nele | Claude | Provavelmente gravado pelo próprio CLI ao responder à pergunta de telemetria. Apontado ao autor em vez de incluído sem perguntar. |
 | **Incluir o angular.json** no commit | Autor | |
 | Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros): nada encontrado. Commit `chore:`, sem linha de coautoria, enviado para `main` | Claude | |
+
+## Fatia 6: Mesa (12 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Começar a fatia 6** | Autor | |
+| Plano em três etapas: sessões (sem IA), com data, personagens presentes e plano da noite; Mesa, com 2 ou 3 opções curtas e o detalhe da escolhida; avaliação com os casos c e d, medição do tempo e documentação | Claude | As sessões vêm primeiro porque os casos c (o plano da noite) e d (quem faltou) dependem delas. |
+| Fora da fatia: resumo, encerramento e propostas a partir da Mesa (fatia 7), fichas (fatia 8) | Claude | Sem código antecipado. |
+| Oito decisões propostas, com recomendação do Claude | Claude | O ponto mais arriscado é o tempo: na preparação, a primeira palavra levou de 14 a 25 s, e boa parte disso é a troca entre o modelo de vetores e o de texto. |
+| **Seguir as oito** | Autor | As oito estão resumidas abaixo. |
+| 1. Fora: resumo, encerramento e propostas a partir da Mesa (fatia 7), fichas (fatia 8) | Claude | A Mesa não altera a campanha; o que foi jogado entra pelo encerramento. |
+| 2. Sessão com data, personagens presentes e plano da sessão em texto livre (até 1.500 caracteres); resumo e situação na fatia 7 | Claude | Ligar a sessão a elementos daria mais telas e regras; o plano da noite cabe melhor em texto. |
+| 3. Presença por personagem, alterável durante a sessão | Claude | A IA raciocina sobre personagens; jogador ausente deixa os personagens dele ausentes. |
+| 4. Conversa da Mesa nas tabelas `conversas` e `mensagens`, com as colunas `modo` e `sessao_id`; uma conversa de Mesa por sessão | Claude | O domínio já prevê o modo da conversa. As rotas da preparação passam a filtrar pelo modo, com teste. |
+| 5. Todo pedido na Mesa vira 2 ou 3 opções curtas em JSON (esquema do Ollama); clicar numa pede o detalhe, em fluxo | Claude | Formato garantido, opções como botões e um único jeito de usar a tela. |
+| 6. Mesa sem busca nos livros por padrão; perguntas de regra vão para a Consulta | Claude | Sem busca, não há troca entre o modelo de vetores e o de texto. Sem fonte, a resposta é sugestão (ADR 0013). |
+| 7. Botão "Abrir a mesa" carrega o modelo de texto e o mantém na memória durante o jogo | Claude | Pendência da fatia 0: carregar os modelos antes do jogo. |
+| 8. Contexto enxuto e próprio da Mesa, com meta de opções em até 15 s, medida; ADR 0016 para as decisões 5 a 7 | Claude | A ADR 0015 trata só de propostas, e tirar os livros da Mesa muda uma premissa. |
+
+### 2. Etapa 1: sessões (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Tabelas `sessoes` e `presencas_nas_sessoes` (migration `Sessoes`): data (`date`), plano até 1.500 caracteres, versão pelo `xmin`, *cascade* com a campanha. A presença liga sessão e personagem; excluir o personagem o tira das sessões, e a sessão continua. Até 300 sessões por campanha e 50 personagens por sessão | Claude | Decisões 2 e 3. A presença guarda só quem está na mesa; quem falta é o resto dos personagens da campanha. |
+| Rotas em `/api/campanhas/{id}/sessoes` (listar, criar, alterar com 409, excluir), sempre dentro da campanha do mestre. Personagem de outra campanha ou de outro mestre é recusado com 400, em vez de ignorado. Sem data, 400: o `DateOnly` chegaria como 01/01/0001 | Claude | A troca das presenças vai no mesmo `SaveChanges` que a sessão, e a versão da sessão protege as duas coisas. |
+| A lista vem da data mais recente para a mais antiga | Claude | Na mesa, a sessão que importa é a da noite. |
+| 16 testes de integração. Teste de mutação: sem o filtro por campanha ao alterar e sem a conferência do mestre ao listar, um teste falhou em cada caso | Claude | |
+| Seção "Sessões" na página da campanha, depois dos jogadores: cada sessão mostra a data, quem está presente e quem falta e o plano. "Nova sessão" abre o formulário com a data de hoje e todos os personagens marcados; a edição é no lugar | Claude | Mostrar quem falta ajuda no caso d. A lista de personagens é lida de novo ao abrir o formulário, para um personagem recém-criado aparecer e já vir marcado. |
+| A data de hoje e a data exibida são montadas no fuso do navegador | Claude | `toISOString()` daria o dia em UTC, que às 21h no Brasil já é amanhã; `new Date("2026-12-20")` exibiria o dia 19. Há teste para os dois casos. |
+| 11 testes do Angular, `ng build` sem erros | Claude | |
+| Navegador, na conta descartável da fatia 5, com dois personagens fictícios: criar com um ausente, editar a presença e conferir depois de recarregar, `<b>` como texto, celular sem rolagem lateral, nenhum erro no console. 100 testes unitários e 156 de integração no .NET, 170 no Angular | Claude | |
+
+Registro honesto (erros do Claude):
+
+- A legenda "Personagens presentes" ficou com outro estilo no formulário de nova sessão, porque a regra de CSS só valia dentro do cartão da sessão. Visto no navegador e corrigido.
+- O navegador embutido não confia no certificado HTTPS de desenvolvimento da API; a conferência usou o `ng serve`, como nas fatias anteriores.
+- Criei um convite para a conta descartável `sessoes-teste@exemplo.com` antes de ver que o navegador já estava logado na conta da fatia 5. O convite não foi usado e expira em 19 de dezembro.
+- A digitação automática não altera o campo de data no navegador embutido. A troca da data foi conferida mudando o valor do campo por script; a digitação de verdade no campo fica para o autor conferir.
+
+### 3. Etapa 2: a Mesa (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Seguir para a etapa 2** | Autor | |
+| ADR 0016: opções em JSON sem fluxo, detalhe em fluxo, Mesa sem busca nos livros, "Abrir a mesa" com `keep_alive` longo, Mesa nunca altera a campanha | Claude | Registra as decisões 5 a 7 aprovadas pelo autor. |
+| Migration `Mesa`: `conversas.modo` (padrão "Preparacao" para as conversas antigas) e `conversas.sessao_id` (única, *cascade* com a sessão); `mensagens.opcoes` (`jsonb`), `detalhe_de` e `opcao_detalhada` | Claude | Decisão 4. O detalhe aponta para as opções de onde veio, para a tela montar pedido, opções e detalhe sem adivinhar pela ordem. |
+| As rotas da preparação (listar, criar, excluir e a conversa usada pelas propostas) filtram pelo modo | Claude | Sem isso, a conversa da Mesa apareceria na preparação e poderia gerar propostas. Há teste, e o teste de mutação o derruba. |
+| Cliente da IA: `AjustesDaChamada` (tokens e `keep_alive`) e `AquecerAsync`, que manda uma conversa vazia ao Ollama com o mesmo `num_ctx` | Claude | Com outro `num_ctx`, o Ollama recarregaria o modelo no primeiro pedido e o aquecimento não serviria. |
+| Contexto próprio e enxuto: campanha (ambientação, história troncal e elementos cortados), regras da casa, sessão (data, presentes, ausentes e plano) e os últimos 6 passos da Mesa. Tudo neutralizado, como dado | Claude | Decisão 8. Medido: de 665 a 1.156 tokens no prompt, de 6.144. |
+| `POST /mesa/pedidos` devolve 2 ou 3 opções (título e resumo) pelo esquema JSON. Repetidas, curtas demais ou longas demais são descartadas; sem nenhuma válida, 502 e nada é guardado. A conversa da Mesa nasce no primeiro pedido | Claude | Guardar um pedido sem opções deixaria a Mesa com um passo sem saída. |
+| `POST /mesa/opcoes/{id}/{indice}/detalhe` traz o detalhe em fluxo (SSE) e o guarda como completo, interrompido ou falho | Claude | Mesmo padrão da preparação. |
+| `POST /mesa/aquecer` carrega o modelo com `keep_alive` de 2 h; pedidos e detalhes renovam esse tempo | Claude | Decisão 7. |
+| 14 testes unitários das instruções e 19 de integração da Mesa. Teste de mutação: sem o filtro de modo na preparação, sem o filtro da conversa no detalhe e sem a conferência do mestre na sessão, um teste falhou em cada caso | Claude | |
+| Tela da Mesa (`/campanhas/:id/sessoes/:sessaoId/mesa`), aberta pelo botão "Abrir a Mesa" de cada sessão: data, quem está e quem falta, plano recolhido, "Abrir a mesa", pedidos com as opções como botões, detalhe embaixo da opção escolhida, "Parar", segundos de espera e o link para a Consulta | Claude | Na mesa, o mestre precisa ver que a IA está trabalhando; e dúvida de regra precisa de página de origem, que a Mesa não dá. |
+| 11 testes do Angular, `ng build` sem erros. 114 testes unitários e 175 de integração no .NET, 182 no Angular | Claude | |
+
+Medição com a IA real (qwen3.5:4b), na conta descartável, com campanha, plano e PNJ fictícios:
+
+| Passo | Tempo |
+|---|---|
+| "Abrir a mesa" com o modelo fora da memória | 12,8 s |
+| Opções do caso c (o grupo vai ao shopping em vez da igreja do plano) | 5,2 s, 3 opções |
+| Detalhe de uma opção do caso c | primeira palavra em 0,9 s, completo em 5,7 s |
+| Opções do caso d (o jogador do personagem que abria a cena faltou) | 4,0 s, 2 opções |
+| Detalhe de uma opção do caso d | primeira palavra em 1,0 s, completo em 6,3 s |
+
+A meta de 15 s para as opções foi cumprida com folga, com o modelo já carregado. Na qualidade, as opções usaram os personagens presentes e as criaturas da campanha. No caso d, a IA deixou o ausente de fora e continuou do que tinha acontecido no shopping. Pontos fracos: no caso c, nenhuma opção aproveitou o PNJ e a chave do plano; os detalhes inventam PNJs e fatos novos (esperado na improvisação, mas o mestre precisa saber disso); um detalhe começou com "-O" sem espaço. A avaliação que vale é a do autor, com a campanha dele.
+
+Registro honesto (erros do Claude):
+
+- Os testes de integração da Mesa usavam um auxiliar `ConsultarAsync` que ainda não existia na `ApiFactory`; foi criado.
+- Dois testes do Angular falharam na primeira execução porque `whenStable` não espera promessas resolvidas pelo próprio teste; foi acrescentada uma espera explícita.

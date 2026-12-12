@@ -11,6 +11,13 @@ public sealed class Conversa
 
     public Guid Id { get; private set; }
     public Guid CampanhaId { get; private set; }
+
+    /// <summary>Preparação ou Mesa (decisão 4 da fatia 6). As rotas de cada modo só veem as suas.</summary>
+    public ModoDaConversa Modo { get; private set; }
+
+    /// <summary>Só na Mesa: a sessão da conversa, uma por sessão.</summary>
+    public Guid? SessaoId { get; private set; }
+
     public string Titulo { get; private set; }
     public DateTimeOffset CriadaEm { get; private set; }
     public DateTimeOffset AtualizadaEm { get; private set; }
@@ -24,6 +31,19 @@ public sealed class Conversa
     {
         Id = Guid.CreateVersion7(agora),
         CampanhaId = campanhaId,
+        Modo = ModoDaConversa.Preparacao,
+        Titulo = titulo.Trim(),
+        CriadaEm = agora,
+        AtualizadaEm = agora,
+    };
+
+    /// <param name="sessaoId">Já conferida como sessão da mesma campanha.</param>
+    public static Conversa DaMesa(Guid campanhaId, Guid sessaoId, string titulo, DateTimeOffset agora) => new()
+    {
+        Id = Guid.CreateVersion7(agora),
+        CampanhaId = campanhaId,
+        Modo = ModoDaConversa.Mesa,
+        SessaoId = sessaoId,
         Titulo = titulo.Trim(),
         CriadaEm = agora,
         AtualizadaEm = agora,
@@ -32,6 +52,12 @@ public sealed class Conversa
     public void Renomear(string titulo) => Titulo = titulo.Trim();
 
     public void Movimentar(DateTimeOffset agora) => AtualizadaEm = agora;
+}
+
+public enum ModoDaConversa
+{
+    Preparacao,
+    Mesa,
 }
 
 public enum PapelNaConversa
@@ -65,6 +91,15 @@ public sealed class MensagemDaConversa
     public SituacaoDaMensagem Situacao { get; private set; }
     public DateTimeOffset CriadaEm { get; private set; }
 
+    /// <summary>Só na Mesa: as opções da IA, em JSON (ADR 0016). O texto guarda as mesmas opções legíveis.</summary>
+    public string? Opcoes { get; private set; }
+
+    /// <summary>Só na Mesa: a mensagem de opções de onde saiu este detalhe.</summary>
+    public Guid? DetalheDe { get; private set; }
+
+    /// <summary>Só na Mesa: a posição (a partir de 0) da opção detalhada.</summary>
+    public int? OpcaoDetalhada { get; private set; }
+
     private MensagemDaConversa()
     {
         Texto = string.Empty;
@@ -90,6 +125,34 @@ public sealed class MensagemDaConversa
         Situacao = situacao,
         CriadaEm = agora,
     };
+
+    internal void DefinirOpcoes(string opcoesJson) => Opcoes = opcoesJson;
+
+    internal void DefinirDetalhe(Guid opcoesId, int indice)
+    {
+        DetalheDe = opcoesId;
+        OpcaoDetalhada = indice;
+    }
+}
+
+public static class MensagensDaMesa
+{
+    /// <summary>Opções da IA na Mesa: o texto legível vai para o histórico, o JSON para a tela.</summary>
+    public static MensagemDaConversa Opcoes(Guid conversaId, string texto, string opcoesJson, DateTimeOffset agora)
+    {
+        var mensagem = MensagemDaConversa.DoAssistente(conversaId, texto, SituacaoDaMensagem.Completa, agora);
+        mensagem.DefinirOpcoes(opcoesJson);
+        return mensagem;
+    }
+
+    /// <summary>Detalhe de uma opção, completo, interrompido ou com falha.</summary>
+    public static MensagemDaConversa Detalhe(
+        Guid conversaId, Guid opcoesId, int indice, string texto, SituacaoDaMensagem situacao, DateTimeOffset agora)
+    {
+        var mensagem = MensagemDaConversa.DoAssistente(conversaId, texto, situacao, agora);
+        mensagem.DefinirDetalhe(opcoesId, indice);
+        return mensagem;
+    }
 }
 
 /// <summary>

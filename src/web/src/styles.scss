@@ -874,6 +874,7 @@ app-resposta-da-ia {
 
 // Seção vinda de um componente filho da página: mesma distância das outras seções.
 app-jogadores,
+app-sessoes,
 app-elementos,
 app-propostas,
 app-regras-da-casa {
@@ -974,6 +975,50 @@ textarea.ficha {
 }
 
 .descricao-do-elemento {
+  margin: 0;
+  // Preserva as quebras de linha digitadas pelo mestre.
+  white-space: pre-line;
+}
+
+// Sessões da campanha: mesmo cartão dos elementos.
+.sessoes {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sessao {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+
+  h3 {
+    margin: 0;
+    font-size: var(--t-1);
+  }
+}
+
+// A legenda da lista de presença com a mesma cara dos rótulos dos outros campos.
+.presencas-da-sessao {
+  margin: 0.5rem 0;
+
+  legend {
+    padding: 0;
+    font-size: var(--t-0);
+    font-weight: 700;
+  }
+}
+
+.presencas {
+  margin: 0;
+  color: var(--suave);
+}
+
+.plano-da-sessao {
   margin: 0;
   // Preserva as quebras de linha digitadas pelo mestre.
   white-space: pre-line;
@@ -1084,4 +1129,84 @@ button.perigo {
 // Aviso acima do formulário de entrada (conta excluída): separa do primeiro campo.
 .aviso-de-entrada {
   margin-bottom: 1.25rem;
+}
+
+// Mesa (fatia 6): pedidos à direita, opções como botões grandes, fáceis de tocar com o grupo esperando.
+.plano-na-mesa {
+  margin: 0 0 1rem;
+
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .plano-da-sessao {
+    margin-top: 0.5rem;
+  }
+}
+
+.acoes-da-pagina .dica {
+  align-self: center;
+}
+
+.mesa {
+  display: grid;
+  gap: 1.5rem;
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rodada {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+
+  > .texto-do-mestre {
+    justify-self: end;
+  }
+}
+
+.opcoes {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opcao {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.escolher-opcao {
+  display: grid;
+  justify-content: stretch;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.875rem 1.125rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--tinta);
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao);
+
+  strong {
+    font-size: var(--t-1);
+  }
+
+  .escolhida & {
+    border-color: var(--destaque);
+    box-shadow: inset 4px 0 0 var(--destaque);
+  }
+}
+
+.detalhe {
+  display: grid;
+  gap: 0.5rem;
+  margin-left: 1rem;
 }

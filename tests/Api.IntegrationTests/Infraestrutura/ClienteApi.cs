@@ -9,6 +9,7 @@ using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Features.Preparacao;
+using AssistenteMestre.Api.Features.Sessoes;
 using AssistenteMestre.Api.Infraestrutura;
 
 namespace AssistenteMestre.Api.IntegrationTests.Infraestrutura;
@@ -237,6 +238,28 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         return resposta.StatusCode == HttpStatusCode.NotFound
             ? null
             : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ElementoResposta[]>(Json);
+    }
+
+    public Task<HttpResponseMessage> CriarSessaoAsync(Guid campanhaId, DadosDaSessao dados) =>
+        Http.PostAsJsonAsync($"/api/campanhas/{campanhaId}/sessoes", dados);
+
+    public async Task<SessaoResposta> CriarSessaoComSucessoAsync(
+        Guid campanhaId, DateOnly? data = null, string? plano = null, params Guid[] presentes)
+    {
+        using var resposta = await CriarSessaoAsync(campanhaId, new DadosDaSessao
+        {
+            Data = data ?? new DateOnly(2026, 12, 20), Plano = plano, PersonagensPresentes = presentes,
+        });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<SessaoResposta>(Json))!;
+    }
+
+    public async Task<SessaoResposta[]?> ListarSessoesAsync(Guid campanhaId)
+    {
+        using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{campanhaId}/sessoes", UriKind.Relative));
+        return resposta.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<SessaoResposta[]>(Json);
     }
 
     public async Task<ConversaResumo> CriarConversaComSucessoAsync(Guid campanhaId, string? titulo = null)
