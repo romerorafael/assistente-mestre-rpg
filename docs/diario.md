@@ -449,3 +449,6 @@ Registro honesto:
 | **Seguir para a etapa 5** | Autor | |
 | Conferência final no navegador com a conta de teste: lista de campanhas, página da campanha com as quatro seções, escopo das regras na consulta (11 sem campanha, 22 com ela), página da conta no celular e no tema escuro | Claude | A medição de tempo foi feita na etapa 3 e repetida com o contexto de 6.144 (primeiro texto entre 15,2 e 18,1 s, com regras e pouca RAM livre). |
 | `docs/fatia-4.md` com o entregue, os testes, a medição, os problemas, os riscos e as pendências; "Situação" do CLAUDE.md atualizada | Claude | Nada commitado: commit e push só quando o autor pedir. |
+| **Commit e push** | Autor | |
+| Conferência do diff antes do commit (e-mail, nomes pessoais, caminhos da máquina, senhas e token de teste, nomes de arquivos de livros): nada encontrado. Commit `feat:` sem linha de coautoria, enviado para `main` | Claude | O Claude não conseguiu ver o CI (o `gh` não está autenticado nesta máquina). |
+| **O CI passou** | Autor | Informado pelo autor. |

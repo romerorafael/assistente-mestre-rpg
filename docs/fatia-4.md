@@ -1,6 +1,6 @@
 # Fatia 4: campanha
 
-Situação: **implementada e testada em 2026-12-11, ainda sem commit**. Plano e as dez decisões em 2026-12-09 (o autor seguiu as dez recomendações); contexto da IA de 6.144 tokens aprovado pelo autor em 2026-12-11. O passo a passo de quem fez o quê está em [diario.md](diario.md).
+Situação: **implementada e testada em 2026-12-11, commitada e enviada no mesmo dia, com o CI aprovado**. Plano e as dez decisões em 2026-12-09 (o autor seguiu as dez recomendações); contexto da IA de 6.144 tokens aprovado pelo autor em 2026-12-11. O passo a passo de quem fez o quê está em [diario.md](diario.md).
 
 ## Entregue
 
