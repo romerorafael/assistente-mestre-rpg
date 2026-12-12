@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { CampanhasDados } from '../campanhas/campanhas-dados';
 import { Consulta } from './consulta';
 import { ConsultaDados, ErroDaConsulta, EventoDaConsulta, FonteDaResposta } from './consulta-dados';
 
@@ -31,12 +32,26 @@ describe('Consulta', () => {
     };
     TestBed.configureTestingModule({
       imports: [Consulta],
-      providers: [provideRouter([]), { provide: ConsultaDados, useValue: dados }],
+      providers: [
+        provideRouter([]),
+        { provide: ConsultaDados, useValue: dados },
+        {
+          provide: CampanhasDados,
+          useValue: {
+            listar: vi.fn().mockResolvedValue([
+              { id: 'campanha-1', nome: 'Vale sombrio', sistema: null, edicao: null, quantidadeDeLivros: 1, atualizadaEm: '' },
+            ]),
+          },
+        },
+      ],
     });
   });
 
-  async function perguntar(pergunta: string) {
+  async function perguntar(pergunta: string, campanha?: string) {
     const fixture = TestBed.createComponent(Consulta);
+    if (campanha) {
+      fixture.componentRef.setInput('campanha', campanha);
+    }
     await fixture.whenStable();
     const campo = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
     campo.value = pergunta;
@@ -52,7 +67,7 @@ describe('Consulta', () => {
   it('mostra a resposta com citações clicáveis e as páginas de origem', async () => {
     const tela = await perguntar('  Quanto dura o ritual?  ');
 
-    expect(dados.perguntar).toHaveBeenCalledWith('Quanto dura o ritual?', expect.any(AbortSignal));
+    expect(dados.perguntar).toHaveBeenCalledWith('Quanto dura o ritual?', null, expect.any(AbortSignal));
     expect(tela.querySelector('.texto-da-resposta')!.textContent).toBe('Dura uma noite [1]. Inventado [7].');
     // Só [1] vira botão: não existe fonte 7.
     expect([...tela.querySelectorAll('.citacao')].map((b) => b.textContent)).toEqual(['[1]']);
@@ -65,6 +80,67 @@ describe('Consulta', () => {
       '/api/livros/livro-1/arquivo#page=12',
     );
     expect(fontes[0].querySelector('a:not([target])')!.getAttribute('href')).toBe('/livros/livro-1?pagina=12');
+  });
+
+  it('mostra as regras da casa consideradas depois das páginas, fechadas, como texto e com o escopo', async () => {
+    roteiro.splice(1, 0, {
+      tipo: 'regras',
+      regras: [
+        { id: 'r1', texto: 'Rituais duram metade.', campanhaId: null },
+        { id: 'r2', texto: '<b>Sem</b> rituais.', campanhaId: 'campanha-1' },
+      ],
+    });
+
+    const tela = await perguntar('Quanto dura o ritual?');
+
+    const bloco = tela.querySelector<HTMLDetailsElement>('.fontes details.regras-consideradas')!;
+    expect(bloco.open).toBe(false);
+    expect(bloco.querySelector('summary')!.textContent).toBe('Regras da casa consideradas (2)');
+    expect(tela.querySelector('.fonte')!.compareDocumentPosition(bloco) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const regras = [...bloco.querySelectorAll('.regra')];
+    expect(regras.map((r) => r.querySelector('.selo')!.textContent)).toEqual(['Biblioteca', 'Campanha']);
+    expect(regras[1].querySelector('.texto-da-regra')!.textContent).toBe('<b>Sem</b> rituais.');
+    expect(bloco.querySelector('b')).toBeNull();
+  });
+
+  it('sem regras da casa, não mostra a seção', async () => {
+    const tela = await perguntar('Quanto dura o ritual?');
+
+    expect(tela.querySelector('.regras-consideradas')).toBeNull();
+  });
+
+  it('pergunta na campanha da URL, que aparece escolhida', async () => {
+    roteiro = [
+      { tipo: 'fontes', fontes: [] },
+      { tipo: 'aviso', mensagem: 'Esta campanha ainda não tem livros escolhidos.' },
+      { tipo: 'texto', pedaco: 'Não encontrei nada sobre isso nos seus livros.' },
+      { tipo: 'fim', citadas: [] },
+    ];
+
+    const tela = await perguntar('Pergunta', 'campanha-1');
+
+    expect(dados.perguntar).toHaveBeenCalledWith('Pergunta', 'campanha-1', expect.any(AbortSignal));
+    const opcoes = [...tela.querySelectorAll('option')];
+    expect(opcoes.map((o) => o.textContent!.trim())).toEqual(['Todos os livros', 'Campanha: Vale sombrio']);
+    expect(opcoes[1].selected).toBe(true);
+    expect(tela.querySelector('.aviso')!.textContent).toContain('não tem livros');
+    // Sem trechos numa campanha, o caminho é conferir os livros dela, não a biblioteca.
+    expect(tela.querySelector('.fontes .vazio a')!.getAttribute('href')).toBe('/campanhas/campanha-1');
+  });
+
+  it('trocar a campanha muda a URL', async () => {
+    const fixture = TestBed.createComponent(Consulta);
+    await fixture.whenStable();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const seletor = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+
+    seletor.value = 'campanha-1';
+    seletor.dispatchEvent(new Event('change'));
+    seletor.value = '';
+    seletor.dispatchEvent(new Event('change'));
+
+    expect(navegar).toHaveBeenNthCalledWith(1, [], { queryParams: { campanha: 'campanha-1' }, queryParamsHandling: 'merge' });
+    expect(navegar).toHaveBeenNthCalledWith(2, [], { queryParams: { campanha: null }, queryParamsHandling: 'merge' });
   });
 
   it('mostra o trecho como texto, nunca como HTML', async () => {

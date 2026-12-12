@@ -27,8 +27,12 @@ public sealed class IaOpcoes
     /// <summary>Camadas do modelo de resposta na placa. Com todas (99), a fatia 0 mediu 2,5 vezes mais velocidade.</summary>
     public int? CamadasNaPlacaResposta { get; set; } = 99;
 
-    /// <summary>Tokens de contexto (num_ctx). Seis trechos ocuparam até cerca de 2.450 na fatia 0.</summary>
-    public int TamanhoDoContexto { get; set; } = 4096;
+    /// <summary>
+    /// Tokens de contexto (num_ctx). Seis trechos ocuparam até cerca de 2.450 na fatia 0; as regras
+    /// da casa no limite somam 843 (fatia 4) e a resposta reserva 700. Com 4.096, o pior caso não
+    /// cabia; 6.144 ficou 100% na placa (3,2 GB em vez de 3,1 GB), sem perder velocidade.
+    /// </summary>
+    public int TamanhoDoContexto { get; set; } = 6144;
 
     /// <summary>Limite da resposta (num_predict), para caber no tempo e não copiar os trechos inteiros.</summary>
     public int MaximoDeTokens { get; set; } = 700;

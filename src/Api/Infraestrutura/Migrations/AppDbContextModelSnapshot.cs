@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205160249_Trechos";
+    public override string LastMigrationId => "20261211224409_RegrasDaCasa";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -199,6 +199,177 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("trechos");
             });
 
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Campanha", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Ambientacao")
+                    .HasMaxLength(10000)
+                    .HasColumnType("character varying(10000)")
+                    .HasColumnName("ambientacao");
+
+                b.Property<string>("Anotacoes")
+                    .HasMaxLength(50000)
+                    .HasColumnType("character varying(50000)")
+                    .HasColumnName("anotacoes");
+
+                b.Property<DateTimeOffset>("AtualizadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("atualizada_em");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criada_em");
+
+                b.Property<string>("Edicao")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("edicao");
+
+                b.Property<string>("HistoriaTroncal")
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)")
+                    .HasColumnName("historia_troncal");
+
+                b.Property<Guid>("MestreId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mestre_id");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("nome");
+
+                b.Property<string>("Sistema")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("sistema");
+
+                b.Property<uint>("Versao")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_campanhas");
+
+                b.HasIndex("MestreId", "AtualizadaEm")
+                    .HasDatabaseName("ix_campanhas_mestre_id_atualizada_em");
+
+                b.ToTable("campanhas");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Jogador", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<DateTimeOffset>("CriadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criado_em");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("nome");
+
+                b.HasKey("Id")
+                    .HasName("pk_jogadores");
+
+                b.HasIndex("CampanhaId", "CriadoEm")
+                    .HasDatabaseName("ix_jogadores_campanha_id_criado_em");
+
+                b.ToTable("jogadores");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.LivroDaCampanha", b =>
+            {
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<Guid>("LivroId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("livro_id");
+
+                b.HasKey("CampanhaId", "LivroId")
+                    .HasName("pk_livros_das_campanhas");
+
+                b.HasIndex("LivroId")
+                    .HasDatabaseName("ix_livros_das_campanhas_livro_id");
+
+                b.ToTable("livros_das_campanhas");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Personagem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AtualizadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("atualizado_em");
+
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<DateTimeOffset>("CriadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criado_em");
+
+                b.Property<string>("Ficha")
+                    .HasMaxLength(50000)
+                    .HasColumnType("character varying(50000)")
+                    .HasColumnName("ficha");
+
+                b.Property<string>("Historia")
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)")
+                    .HasColumnName("historia");
+
+                b.Property<Guid>("JogadorId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("jogador_id");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("nome");
+
+                b.Property<uint>("Versao")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_personagens");
+
+                b.HasIndex("JogadorId")
+                    .HasDatabaseName("ix_personagens_jogador_id");
+
+                b.HasIndex("CampanhaId", "CriadoEm")
+                    .HasDatabaseName("ix_personagens_campanha_id_criado_em");
+
+                b.ToTable("personagens");
+            });
+
         modelBuilder.Entity("AssistenteMestre.Api.Features.Contas.Convite", b =>
             {
                 b.Property<Guid>("Id")
@@ -321,6 +492,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("usuarios");
             });
 
+        modelBuilder.Entity("AssistenteMestre.Api.Features.RegrasDaCasa.RegraDaCasa", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid?>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criada_em");
+
+                b.Property<Guid>("MestreId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mestre_id");
+
+                b.Property<string>("Texto")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("texto");
+
+                b.HasKey("Id")
+                    .HasName("pk_regras_da_casa");
+
+                b.HasIndex("CampanhaId")
+                    .HasDatabaseName("ix_regras_da_casa_campanha_id");
+
+                b.HasIndex("MestreId", "CampanhaId")
+                    .HasDatabaseName("ix_regras_da_casa_mestre_id_campanha_id");
+
+                b.ToTable("regras_da_casa");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
                 var id = b.Property<int>("Id")
@@ -430,6 +638,76 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_trechos_livros_livro_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Campanha", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("MestreId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_campanhas_usuarios_mestre_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Jogador", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_jogadores_campanhas_campanha_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.LivroDaCampanha", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_livros_das_campanhas_campanhas_campanha_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Biblioteca.Livro", null)
+                    .WithMany()
+                    .HasForeignKey("LivroId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_livros_das_campanhas_livros_livro_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Personagem", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_personagens_campanhas_campanha_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Jogador", null)
+                    .WithMany()
+                    .HasForeignKey("JogadorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_personagens_jogadores_jogador_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.RegrasDaCasa.RegraDaCasa", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_regras_da_casa_campanhas_campanha_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("MestreId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_regras_da_casa_usuarios_mestre_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

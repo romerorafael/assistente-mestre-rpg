@@ -46,5 +46,6 @@ export function errosDaSubmissao(
   `,
 })
 export class ErrosDoCampo {
-  readonly campo = input.required<FieldTree<string>>();
+  /** Texto ou caixa de marcar: o componente só lê se foi tocado e os erros. */
+  readonly campo = input.required<FieldTree<string> | FieldTree<boolean>>();
 }

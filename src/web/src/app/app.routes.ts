@@ -18,6 +18,26 @@ export const routes: Routes = [
         loadComponent: () => import('./consulta/consulta').then((m) => m.Consulta),
       },
       {
+        path: 'campanhas',
+        title: 'Campanhas · Assistente do Mestre',
+        loadComponent: () => import('./campanhas/campanhas').then((m) => m.Campanhas),
+      },
+      {
+        path: 'campanhas/:id',
+        title: 'Campanha · Assistente do Mestre',
+        loadComponent: () => import('./campanhas/campanha/campanha').then((m) => m.Campanha),
+      },
+      {
+        path: 'campanhas/:campanhaId/personagens/:id',
+        title: 'Personagem · Assistente do Mestre',
+        loadComponent: () => import('./campanhas/personagem/personagem').then((m) => m.Personagem),
+      },
+      {
+        path: 'conta',
+        title: 'Conta · Assistente do Mestre',
+        loadComponent: () => import('./contas/conta/conta').then((m) => m.Conta),
+      },
+      {
         path: 'livros/:id',
         title: 'Leitor · Assistente do Mestre',
         loadComponent: () => import('./biblioteca/leitor/leitor').then((m) => m.Leitor),

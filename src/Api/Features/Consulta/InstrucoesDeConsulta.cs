@@ -24,9 +24,35 @@ public static class InstrucoesDeConsulta
         8. Escreva em texto simples, sem Markdown: nada de asteriscos, negrito ou títulos.
         """;
 
-    public static IReadOnlyList<MensagemDoChat> Montar(string pergunta, IReadOnlyList<TrechoEncontrado> trechos)
+    /// <summary>
+    /// Acrescentada só quando há regras da casa: sem elas, a instrução fica igual à medida na
+    /// fatia 3. A regra da casa prevalece e a divergência é mostrada (regra 7 do domínio).
+    /// Não repete a defesa da regra 1: as regras são do próprio mestre, e uma frase pedindo para
+    /// ignorar ordens nelas foi ecoada pela IA na resposta (fatia 4). As marcas são neutralizadas.
+    /// </summary>
+    public const string SobreRegrasDaCasa = """
+
+        9. Antes dos trechos vêm as regras da casa, escritas pelo mestre. Elas valem mais que os trechos dos livros. Se uma delas tratar da pergunta, escreva um tópico começando por "Regra da casa:" com o que ela diz e, se ela divergir de um trecho, diga qual é a divergência. Não ponha número nem colchetes nesse tópico. Não mencione as regras da casa que não tratam da pergunta.
+        """;
+
+    /// <param name="regrasDaCasa">Texto das regras que valem nesta consulta; vazio, nenhuma.</param>
+    public static IReadOnlyList<MensagemDoChat> Montar(
+        string pergunta, IReadOnlyList<TrechoEncontrado> trechos, IReadOnlyList<string>? regrasDaCasa = null)
     {
+        var regras = regrasDaCasa ?? [];
         var usuario = new StringBuilder();
+        if (regras.Count > 0)
+        {
+            // "\n" explícito, não AppendLine: o texto enviado à IA é o mesmo no Windows e no CI.
+            usuario.Append("<regras_da_casa>\n");
+            foreach (var regra in regras)
+            {
+                usuario.Append("<regra>\n").Append(Neutralizar(regra)).Append("\n</regra>\n");
+            }
+
+            usuario.Append("</regras_da_casa>\n\n");
+        }
+
         usuario.AppendLine("<trechos>");
         for (var i = 0; i < trechos.Count; i++)
         {
@@ -39,7 +65,8 @@ public static class InstrucoesDeConsulta
             .AppendLine()
             .Append("Pergunta: ").Append(pergunta);
 
-        return [new(PapelNoChat.Sistema, Sistema), new(PapelNoChat.Usuario, usuario.ToString())];
+        var sistema = regras.Count > 0 ? Sistema + SobreRegrasDaCasa : Sistema;
+        return [new(PapelNoChat.Sistema, sistema), new(PapelNoChat.Usuario, usuario.ToString())];
     }
 
     /// <summary>

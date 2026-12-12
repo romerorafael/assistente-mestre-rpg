@@ -29,8 +29,12 @@ public sealed class BuscaHibrida(AppDbContext db, IGeradorDeVetores vetores, IOp
     /// <summary>Constante usual do RRF: diminui o peso das primeiras posições de cada lista.</summary>
     private const int ConstanteRrf = 60;
 
+    /// <param name="campanhaId">
+    /// Com campanha, só os livros escolhidos para ela (regra 2 do domínio). A campanha já deve
+    /// ter sido conferida como do mestre; o filtro por mestre continua valendo mesmo assim.
+    /// </param>
     public async Task<IReadOnlyList<TrechoEncontrado>> BuscarAsync(
-        Guid mestreId, string pergunta, CancellationToken cancelamento)
+        Guid mestreId, Guid? campanhaId, string pergunta, CancellationToken cancelamento)
     {
         var vetor = new Vector((await vetores.GerarAsync([pergunta], cancelamento))[0]);
         var modelo = vetores.Modelo;
@@ -49,6 +53,10 @@ public sealed class BuscaHibrida(AppDbContext db, IGeradorDeVetores vetores, IOp
                 WHERE l.mestre_id = {mestreId}
                   AND l.situacao = 'Concluido'
                   AND l.modelo_dos_vetores = {modelo}
+                  -- O ::uuid dá tipo ao parâmetro quando ele é nulo (consulta sem campanha).
+                  AND ({campanhaId}::uuid IS NULL OR EXISTS (
+                      SELECT 1 FROM livros_das_campanhas lc
+                      WHERE lc.campanha_id = {campanhaId} AND lc.livro_id = l.id))
             ),
             por_significado AS (
                 SELECT livro_id, pagina, ordem,

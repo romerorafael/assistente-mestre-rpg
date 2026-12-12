@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using System.Text;
 using AssistenteMestre.Api.Features.Biblioteca;
+using AssistenteMestre.Api.Features.RegrasDaCasa;
 using AssistenteMestre.Api.Infraestrutura;
 using AssistenteMestre.Api.Infraestrutura.Ia;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -14,7 +15,8 @@ namespace AssistenteMestre.Api.Features.Consulta;
 public sealed record PerguntaRequisicao(
     [property: Required(ErrorMessage = "Escreva a pergunta.")]
     [property: MaxLength(PerguntaRequisicao.TamanhoMaximo, ErrorMessage = "Pergunta longa demais.")]
-    string Pergunta)
+    string Pergunta,
+    Guid? CampanhaId = null)
 {
     public const int TamanhoMaximo = 1000;
 }
@@ -28,12 +30,13 @@ public sealed record FimDaResposta(int[] Citadas);
 public sealed record ErroDaResposta(string Mensagem);
 
 /// <summary>
-/// Nomes dos eventos SSE, na ordem em que chegam: fontes, aviso (opcional), texto
-/// (vários) e, por último, fim ou erro.
+/// Nomes dos eventos SSE, na ordem em que chegam: fontes, regras (opcional), aviso
+/// (opcional), texto (vários) e, por último, fim ou erro.
 /// </summary>
 public static class EventosDaConsulta
 {
     public const string Fontes = "fontes";
+    public const string Regras = "regras";
     public const string Aviso = "aviso";
     public const string Texto = "texto";
     public const string Fim = "fim";
@@ -71,13 +74,18 @@ public static partial class ConsultaEndpoints
     {
         var mestreId = principal.IdDoMestre();
         var pergunta = requisicao.Pergunta.Trim();
+        var campanhaId = requisicao.CampanhaId;
+        if (!await CampanhaDoMestreAsync(db, mestreId, campanhaId, cancelamento))
+        {
+            return CampanhaNaoEncontrada();
+        }
 
         // A busca vem antes do fluxo: se a IA estiver desligada, a resposta ainda pode ser
         // um 503 comum, que o cliente trata como qualquer erro.
         IReadOnlyList<TrechoEncontrado> trechos;
         try
         {
-            trechos = await busca.BuscarAsync(mestreId, pergunta, cancelamento);
+            trechos = await busca.BuscarAsync(mestreId, campanhaId, pergunta, cancelamento);
         }
         catch (IaIndisponivelException e)
         {
@@ -89,17 +97,36 @@ public static partial class ConsultaEndpoints
             l => l.MestreId == mestreId
                 && l.Situacao != SituacaoLivro.Falhou
                 && l.ErroDaIndexacao == null
-                && !(l.Situacao == SituacaoLivro.Concluido && l.IndexadoEm != null && l.ModeloDosVetores == modeloDosVetores),
+                && !(l.Situacao == SituacaoLivro.Concluido && l.IndexadoEm != null && l.ModeloDosVetores == modeloDosVetores)
+                && (campanhaId == null || db.LivrosDasCampanhas.Any(v => v.CampanhaId == campanhaId && v.LivroId == l.Id)),
             cancelamento);
+        var campanhaSemLivros = campanhaId is not null
+            && !await db.LivrosDasCampanhas.AnyAsync(v => v.CampanhaId == campanhaId, cancelamento);
+
+        string? aviso = null;
+        if (campanhaSemLivros)
+        {
+            aviso = "Esta campanha ainda não tem livros escolhidos.";
+        }
+        else if (emPreparo > 0)
+        {
+            aviso = $"{emPreparo} livro(s) ainda em preparação: a busca pode estar incompleta.";
+        }
+
+        // As da biblioteca sempre; as da campanha só com ela escolhida (regra 7 do domínio).
+        var regras = (await RegrasDaCasaEndpoints.AplicaveisAsync(db, mestreId, campanhaId, cancelamento))
+            .Select(r => new RegraDaCasaResposta(r.Id, r.Texto, r.CampanhaId))
+            .ToArray();
 
         var log = logs.CreateLogger(typeof(ConsultaEndpoints));
-        return TypedResults.ServerSentEvents(Eventos(pergunta, trechos, emPreparo, modelo, log, cancelamento));
+        return TypedResults.ServerSentEvents(Eventos(pergunta, trechos, regras, aviso, modelo, log, cancelamento));
     }
 
     private static async IAsyncEnumerable<SseItem<object>> Eventos(
         string pergunta,
         IReadOnlyList<TrechoEncontrado> trechos,
-        int livrosEmPreparo,
+        RegraDaCasaResposta[] regras,
+        string? aviso,
         IModeloDeLinguagem modelo,
         ILogger log,
         [EnumeratorCancellation] CancellationToken cancelamento)
@@ -110,11 +137,15 @@ public static partial class ConsultaEndpoints
             .ToArray();
         yield return new SseItem<object>(fontes, EventosDaConsulta.Fontes);
 
-        if (livrosEmPreparo > 0)
+        // Mostradas à parte, como as fontes: o mestre vê quais regras dele valeram.
+        if (regras.Length > 0)
         {
-            yield return new SseItem<object>(
-                $"{livrosEmPreparo} livro(s) ainda em preparação: a busca pode estar incompleta.",
-                EventosDaConsulta.Aviso);
+            yield return new SseItem<object>(regras, EventosDaConsulta.Regras);
+        }
+
+        if (aviso is not null)
+        {
+            yield return new SseItem<object>(aviso, EventosDaConsulta.Aviso);
         }
 
         if (trechos.Count == 0)
@@ -127,7 +158,7 @@ public static partial class ConsultaEndpoints
 
         var resposta = new StringBuilder();
         await using var pedacos = modelo
-            .ResponderAsync(InstrucoesDeConsulta.Montar(pergunta, trechos), cancelamento)
+            .ResponderAsync(InstrucoesDeConsulta.Montar(pergunta, trechos, regras.Select(r => r.Texto).ToArray()), cancelamento)
             .GetAsyncEnumerator(cancelamento);
         while (true)
         {
@@ -173,11 +204,18 @@ public static partial class ConsultaEndpoints
         PerguntaRequisicao requisicao,
         ClaimsPrincipal principal,
         BuscaHibrida busca,
+        AppDbContext db,
         CancellationToken cancelamento)
     {
+        var mestreId = principal.IdDoMestre();
+        if (!await CampanhaDoMestreAsync(db, mestreId, requisicao.CampanhaId, cancelamento))
+        {
+            return CampanhaNaoEncontrada();
+        }
+
         try
         {
-            var trechos = await busca.BuscarAsync(principal.IdDoMestre(), requisicao.Pergunta.Trim(), cancelamento);
+            var trechos = await busca.BuscarAsync(mestreId, requisicao.CampanhaId, requisicao.Pergunta.Trim(), cancelamento);
             return TypedResults.Ok(trechos.ToArray());
         }
         catch (IaIndisponivelException e)
@@ -185,6 +223,14 @@ public static partial class ConsultaEndpoints
             return IaIndisponivel(e);
         }
     }
+
+    /// <summary>Sem campanha, vale a biblioteca inteira. Campanha de outro mestre é tratada como inexistente.</summary>
+    private static async Task<bool> CampanhaDoMestreAsync(
+        AppDbContext db, Guid mestreId, Guid? campanhaId, CancellationToken cancelamento) =>
+        campanhaId is null || await db.Campanhas.AnyAsync(c => c.Id == campanhaId && c.MestreId == mestreId, cancelamento);
+
+    private static ProblemHttpResult CampanhaNaoEncontrada() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Campanha não encontrada.");
 
     internal static ProblemHttpResult IaIndisponivel(IaIndisponivelException e) =>
         TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: e.Message);

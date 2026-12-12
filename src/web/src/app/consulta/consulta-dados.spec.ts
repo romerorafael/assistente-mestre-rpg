@@ -22,9 +22,9 @@ describe('ConsultaDados', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  async function eventos(pergunta = 'Quanto dura?'): Promise<EventoDaConsulta[]> {
+  async function eventos(pergunta = 'Quanto dura?', campanhaId: string | null = null): Promise<EventoDaConsulta[]> {
     const lidos: EventoDaConsulta[] = [];
-    for await (const evento of dados.perguntar(pergunta, new AbortController().signal)) {
+    for await (const evento of dados.perguntar(pergunta, campanhaId, new AbortController().signal)) {
       lidos.push(evento);
     }
     return lidos;
@@ -32,9 +32,11 @@ describe('ConsultaDados', () => {
 
   it('envia a pergunta com o token CSRF e converte os eventos', async () => {
     const fonte = { numero: 1, livroId: 'l1', livro: 'Livro', pagina: 3, paginaImpressa: null, texto: 'Trecho' };
+    const regra = { id: 'r1', texto: 'Rituais duram metade.', campanhaId: null };
     buscar.mockResolvedValue(
       respostaSse(
         `event: fontes\ndata: ${JSON.stringify([fonte])}\n\n` +
+          `event: regras\ndata: ${JSON.stringify([regra])}\n\n` +
           'event: aviso\ndata: "1 livro(s) ainda em preparação"\n\n' +
           'event: texto\ndata: "Dura uma noite [1]."\n\n' +
           'event: fim\ndata: {"citadas":[1]}\n\n',
@@ -47,13 +49,23 @@ describe('ConsultaDados', () => {
     expect(endereco).toBe('/api/consulta/resposta');
     expect(opcoes.method).toBe('POST');
     expect((opcoes.headers as Record<string, string>)['X-XSRF-TOKEN']).toBe('token de teste');
-    expect(opcoes.body).toBe(JSON.stringify({ pergunta: 'Quanto dura?' }));
+    expect(opcoes.body).toBe(JSON.stringify({ pergunta: 'Quanto dura?', campanhaId: null }));
     expect(lidos).toEqual([
       { tipo: 'fontes', fontes: [fonte] },
+      { tipo: 'regras', regras: [regra] },
       { tipo: 'aviso', mensagem: '1 livro(s) ainda em preparação' },
       { tipo: 'texto', pedaco: 'Dura uma noite [1].' },
       { tipo: 'fim', citadas: [1] },
     ]);
+  });
+
+  it('envia a campanha escolhida', async () => {
+    buscar.mockResolvedValue(respostaSse('event: fim\ndata: {"citadas":[]}\n\n'));
+
+    await eventos('Quanto dura?', 'campanha-1');
+
+    const [, opcoes] = buscar.mock.calls[0] as [string, RequestInit];
+    expect(opcoes.body).toBe(JSON.stringify({ pergunta: 'Quanto dura?', campanhaId: 'campanha-1' }));
   });
 
   it('falha antes do fluxo vira ErroDaConsulta com a mensagem da API', async () => {

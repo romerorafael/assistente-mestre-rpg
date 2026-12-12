@@ -13,6 +13,9 @@ public interface IArmazenamentoDeArquivos
     Stream AbrirLeitura(string chave);
 
     void Excluir(string chave);
+
+    /// <summary>Apaga a pasta inteira de um mestre (exclusão da conta). Sem pasta, não faz nada.</summary>
+    void ExcluirDoMestre(Guid mestreId);
 }
 
 public sealed class ArmazenamentoEmDisco : IArmazenamentoDeArquivos
@@ -57,6 +60,16 @@ public sealed class ArmazenamentoEmDisco : IArmazenamentoDeArquivos
         new FileStream(CaminhoDe(chave), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920);
 
     public void Excluir(string chave) => File.Delete(CaminhoDe(chave));
+
+    public void ExcluirDoMestre(Guid mestreId)
+    {
+        // Mesmo formato de Livro.ChaveDe: a pasta do mestre é o id dele, sem traços.
+        var pasta = CaminhoDe(mestreId.ToString("N"));
+        if (Directory.Exists(pasta))
+        {
+            Directory.Delete(pasta, recursive: true);
+        }
+    }
 
     /// <summary>Recusa chaves que sairiam da pasta raiz (por exemplo, com "..").</summary>
     private string CaminhoDe(string chave)

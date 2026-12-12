@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
 using AssistenteMestre.Api.Features.Biblioteca;
+using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Features.RegrasDaCasa;
 using AssistenteMestre.Api.Infraestrutura;
 using AssistenteMestre.Api.Infraestrutura.Ia;
 using Microsoft.EntityFrameworkCore;
@@ -89,6 +91,9 @@ var api = app.MapGroup("/api").ValidarCsrf();
 api.MapContas();
 api.MapBiblioteca();
 api.MapConsulta();
+api.MapCampanhas();
+api.MapJogadores();
+api.MapRegrasDaCasa();
 
 // Rotas do Angular (/entrar, /cadastro...) devolvem index.html; /api/* nunca.
 app.MapFallbackToFile("{*caminho:regex(^(?!api/).*$)}", "index.html");

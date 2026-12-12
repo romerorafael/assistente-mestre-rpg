@@ -4,6 +4,7 @@ import { Api } from '../api/api';
 import {
   apiContasCadastroPost,
   apiContasEuGet,
+  apiContasExclusaoPost,
   apiContasLoginPost,
   apiContasLogoutPost,
   apiCsrfGet,
@@ -45,6 +46,13 @@ export class Sessao {
   async sair(): Promise<void> {
     await this.api.invoke(apiContasLogoutPost);
     // Também renova o token, agora para "anônimo".
+    await this.recarregar();
+  }
+
+  /** Exclui a conta e tudo dela. A API encerra a sessão; aqui o estado passa a "ninguém logado". */
+  async excluirConta(senha: string): Promise<void> {
+    await this.prepararToken();
+    await this.api.invoke(apiContasExclusaoPost, { body: { senha } });
     await this.recarregar();
   }
 

@@ -1,7 +1,9 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, resource, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, required } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { RegraDaCasaResposta } from '../api/models';
 import { enderecoDoPdf } from '../biblioteca/biblioteca-dados';
+import { CampanhasDados } from '../campanhas/campanhas-dados';
 import { ErrosDoCampo } from '../contas/erros-do-formulario';
 import { separarCitacoes } from './citacoes';
 import { ConsultaDados, ErroDaConsulta, FonteDaResposta } from './consulta-dados';
@@ -26,6 +28,18 @@ export const TAMANHO_MAXIMO_DA_PERGUNTA = 1000;
 
     <section class="painel">
       <form [formRoot]="formulario">
+        <label>
+          Onde procurar
+          <!-- [selected] em cada opção: as campanhas chegam depois, e um [value] no select se perderia. -->
+          <select (change)="escolherCampanha($any($event.target).value)">
+            <option value="" [selected]="!campanhaEscolhida()">Todos os livros</option>
+            @for (campanha of campanhas.value() ?? []; track campanha.id) {
+              <option [value]="campanha.id" [selected]="campanha.id === campanhaEscolhida()">
+                Campanha: {{ campanha.nome }}
+              </option>
+            }
+          </select>
+        </label>
         <label>
           Pergunta
           <textarea rows="3" [formField]="formulario.pergunta"></textarea>
@@ -108,10 +122,36 @@ export const TAMANHO_MAXIMO_DA_PERGUNTA = 1000;
                 </div>
               </article>
             } @empty {
-              <p class="vazio">
-                Nenhum trecho encontrado. Confira se os livros terminaram de ser preparados na
-                <a routerLink="/">biblioteca</a>.
-              </p>
+              @if (campanhaDaPergunta(); as campanhaId) {
+                <p class="vazio">
+                  Nenhum trecho encontrado nos livros desta campanha. Confira os
+                  <a [routerLink]="['/campanhas', campanhaId]">livros da campanha</a>.
+                </p>
+              } @else {
+                <p class="vazio">
+                  Nenhum trecho encontrado. Confira se os livros terminaram de ser preparados na
+                  <a routerLink="/">biblioteca</a>.
+                </p>
+              }
+            }
+
+            <!--
+              Todas as regras que valem nesta consulta foram enviadas à IA, não só as que ela usou.
+              Fechado por padrão, depois das páginas: a página de origem vem primeiro (ADR 0013).
+            -->
+            @if (regras().length > 0) {
+              <details class="regras-consideradas">
+                <summary>Regras da casa consideradas ({{ regras().length }})</summary>
+                <p class="dica">Enviadas à IA junto dos trechos; escritas por você, prevalecem sobre os livros.</p>
+                <ul class="regras">
+                  @for (regra of regras(); track regra.id) {
+                    <li class="regra">
+                      <span class="selo">{{ regra.campanhaId ? 'Campanha' : 'Biblioteca' }}</span>
+                      <p class="texto-da-regra">{{ regra.texto }}</p>
+                    </li>
+                  }
+                </ul>
+              </details>
             }
           </section>
         }
@@ -121,6 +161,18 @@ export const TAMANHO_MAXIMO_DA_PERGUNTA = 1000;
 })
 export class Consulta {
   private readonly dados = inject(ConsultaDados);
+  private readonly campanhasDados = inject(CampanhasDados);
+  private readonly router = inject(Router);
+
+  /** ?campanha=id (withComponentInputBinding): a escolha fica na URL e sobrevive a recarregar. */
+  readonly campanhaNaUrl = input<string | undefined>(undefined, { alias: 'campanha' });
+
+  protected readonly campanhas = resource({ loader: () => this.campanhasDados.listar() });
+
+  protected readonly campanhaEscolhida = computed(() => this.campanhaNaUrl() || null);
+
+  /** A campanha da pergunta já feita, que pode ser diferente da escolhida agora. */
+  protected readonly campanhaDaPergunta = signal<string | null>(null);
 
   protected readonly perguntaFeita = signal<string | null>(null);
   protected readonly fontes = signal<FonteDaResposta[] | null>(null);
@@ -128,6 +180,7 @@ export class Consulta {
   /** Null até o fim da resposta: só então se sabe o que foi citado. */
   protected readonly citadas = signal<number[] | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly regras = signal<RegraDaCasaResposta[]>([]);
   protected readonly erro = signal<string | null>(null);
   protected readonly interrompida = signal(false);
 
@@ -159,6 +212,10 @@ export class Consulta {
     inject(DestroyRef).onDestroy(() => this.cancelamento?.abort());
   }
 
+  protected escolherCampanha(id: string): void {
+    void this.router.navigate([], { queryParams: { campanha: id || null }, queryParamsHandling: 'merge' });
+  }
+
   protected parar(): void {
     this.cancelamento?.abort();
   }
@@ -182,19 +239,25 @@ export class Consulta {
     this.cancelamento?.abort();
     const cancelamento = new AbortController();
     this.cancelamento = cancelamento;
+    const campanhaId = this.campanhaEscolhida();
     this.perguntaFeita.set(pergunta);
+    this.campanhaDaPergunta.set(campanhaId);
     this.fontes.set(null);
     this.texto.set('');
     this.citadas.set(null);
     this.aviso.set(null);
+    this.regras.set([]);
     this.erro.set(null);
     this.interrompida.set(false);
 
     try {
-      for await (const evento of this.dados.perguntar(pergunta, cancelamento.signal)) {
+      for await (const evento of this.dados.perguntar(pergunta, campanhaId, cancelamento.signal)) {
         switch (evento.tipo) {
           case 'fontes':
             this.fontes.set(evento.fontes);
+            break;
+          case 'regras':
+            this.regras.set(evento.regras);
             break;
           case 'aviso':
             this.aviso.set(evento.mensagem);

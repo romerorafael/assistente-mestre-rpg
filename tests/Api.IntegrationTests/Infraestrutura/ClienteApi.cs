@@ -5,6 +5,7 @@ using System.Net.ServerSentEvents;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AssistenteMestre.Api.Features.Biblioteca;
+using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Infraestrutura;
@@ -132,12 +133,12 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         return detalhe.Livro;
     }
 
-    public Task<HttpResponseMessage> BuscarTrechosAsync(string pergunta) =>
-        Http.PostAsJsonAsync("/api/consulta/trechos", new PerguntaRequisicao(pergunta));
+    public Task<HttpResponseMessage> BuscarTrechosAsync(string pergunta, Guid? campanhaId = null) =>
+        Http.PostAsJsonAsync("/api/consulta/trechos", new PerguntaRequisicao(pergunta, campanhaId));
 
-    public async Task<TrechoEncontrado[]> BuscarTrechosComSucessoAsync(string pergunta)
+    public async Task<TrechoEncontrado[]> BuscarTrechosComSucessoAsync(string pergunta, Guid? campanhaId = null)
     {
-        using var resposta = await BuscarTrechosAsync(pergunta);
+        using var resposta = await BuscarTrechosAsync(pergunta, campanhaId);
         return (await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TrechoEncontrado[]>(Json))!;
     }
 
@@ -148,9 +149,9 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
     }
 
     /// <summary>Pergunta e lê todos os eventos SSE da resposta, como a tela faz.</summary>
-    public async Task<(HttpResponseMessage Resposta, List<EventoSse> Eventos)> PerguntarAsync(string pergunta)
+    public async Task<(HttpResponseMessage Resposta, List<EventoSse> Eventos)> PerguntarAsync(string pergunta, Guid? campanhaId = null)
     {
-        var resposta = await Http.PostAsJsonAsync("/api/consulta/resposta", new PerguntaRequisicao(pergunta));
+        var resposta = await Http.PostAsJsonAsync("/api/consulta/resposta", new PerguntaRequisicao(pergunta, campanhaId));
         var eventos = new List<EventoSse>();
         if (resposta.IsSuccessStatusCode)
         {
@@ -162,6 +163,60 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         }
 
         return (resposta, eventos);
+    }
+
+    public Task<HttpResponseMessage> CriarCampanhaAsync(DadosDaCampanha dados) =>
+        Http.PostAsJsonAsync("/api/campanhas", dados);
+
+    /// <summary>Cria e devolve a campanha; falha o teste se for recusada.</summary>
+    public async Task<CampanhaResposta> CriarCampanhaComSucessoAsync(string nome = "Campanha de teste", string? sistema = null, string? edicao = null)
+    {
+        using var resposta = await CriarCampanhaAsync(new DadosDaCampanha { Nome = nome, Sistema = sistema, Edicao = edicao });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<CampanhaResposta>(Json))!;
+    }
+
+    public Task<HttpResponseMessage> DefinirLivrosAsync(Guid campanhaId, params Guid[] livroIds) =>
+        Http.PutAsJsonAsync($"/api/campanhas/{campanhaId}/livros", new LivrosDaCampanhaRequisicao(livroIds));
+
+    public async Task<CampanhaResposta> DefinirLivrosComSucessoAsync(Guid campanhaId, params Guid[] livroIds)
+    {
+        using var resposta = await DefinirLivrosAsync(campanhaId, livroIds);
+        return (await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<CampanhaResposta>(Json))!;
+    }
+
+    public async Task<CampanhaResposta?> ObterCampanhaAsync(Guid id)
+    {
+        using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{id}", UriKind.Relative));
+        return resposta.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<CampanhaResposta>(Json);
+    }
+
+    public async Task<JogadorResposta> CriarJogadorComSucessoAsync(Guid campanhaId, string nome = "Jogadora")
+    {
+        using var resposta = await Http.PostAsJsonAsync($"/api/campanhas/{campanhaId}/jogadores", new JogadorRequisicao(nome));
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<JogadorResposta>(Json))!;
+    }
+
+    public Task<HttpResponseMessage> CriarPersonagemAsync(Guid campanhaId, DadosDoPersonagem dados) =>
+        Http.PostAsJsonAsync($"/api/campanhas/{campanhaId}/personagens", dados);
+
+    public async Task<PersonagemResposta> CriarPersonagemComSucessoAsync(Guid campanhaId, Guid jogadorId, string nome = "Personagem")
+    {
+        using var resposta = await CriarPersonagemAsync(
+            campanhaId, new DadosDoPersonagem { JogadorId = jogadorId, Nome = nome, Ficha = "Ficha inicial" });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<PersonagemResposta>(Json))!;
+    }
+
+    public async Task<JogadorResposta[]?> ListarJogadoresAsync(Guid campanhaId)
+    {
+        using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{campanhaId}/jogadores", UriKind.Relative));
+        return resposta.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JogadorResposta[]>(Json);
     }
 
     public void Dispose() => Http.Dispose();

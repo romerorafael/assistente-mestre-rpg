@@ -16,10 +16,11 @@ import { Sessao } from '../contas/sessao';
         <a routerLink="/" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
           Biblioteca
         </a>
+        <a routerLink="/campanhas" routerLinkActive="ativo" ariaCurrentWhenActive="page">Campanhas</a>
         <a routerLink="/consulta" routerLinkActive="ativo" ariaCurrentWhenActive="page">Consulta</a>
       </nav>
       <div class="conta">
-        {{ sessao.usuario()?.email }}
+        <a routerLink="/conta" routerLinkActive="ativo" ariaCurrentWhenActive="page" title="Sua conta">{{ sessao.usuario()?.email }}</a>
         <button type="button" class="secundario" (click)="sair()">Sair</button>
       </div>
     </header>

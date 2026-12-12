@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Api } from '../api/api';
 import { apiCsrfGet } from '../api/functions';
+import { RegraDaCasaResposta } from '../api/models';
 import { lerEventosSse } from './leitor-sse';
 
 /**
@@ -19,6 +20,7 @@ export interface FonteDaResposta {
 /** Eventos na ordem em que chegam (EventosDaConsulta na API). */
 export type EventoDaConsulta =
   | { tipo: 'fontes'; fontes: FonteDaResposta[] }
+  | { tipo: 'regras'; regras: RegraDaCasaResposta[] }
   | { tipo: 'aviso'; mensagem: string }
   | { tipo: 'texto'; pedaco: string }
   | { tipo: 'fim'; citadas: number[] }
@@ -33,8 +35,11 @@ export const ENDERECO_DA_RESPOSTA = '/api/consulta/resposta';
 export class ConsultaDados {
   private readonly api = inject(Api);
 
-  /** Pergunta e devolve os eventos conforme chegam. Abortar o sinal interrompe a IA. */
-  async *perguntar(pergunta: string, sinal: AbortSignal): AsyncGenerator<EventoDaConsulta> {
+  /**
+   * Pergunta e devolve os eventos conforme chegam. Abortar o sinal interrompe a IA.
+   * Com campanha, a busca usa só os livros dela; sem, a biblioteca inteira.
+   */
+  async *perguntar(pergunta: string, campanhaId: string | null, sinal: AbortSignal): AsyncGenerator<EventoDaConsulta> {
     await this.api.invoke(apiCsrfGet); // garante o cookie XSRF-TOKEN
     const resposta = await fetch(ENDERECO_DA_RESPOSTA, {
       method: 'POST',
@@ -44,7 +49,7 @@ export class ConsultaDados {
         // O HttpClient do Angular faz isso sozinho; com fetch, é preciso copiar o cookie.
         'X-XSRF-TOKEN': lerCookie('XSRF-TOKEN'),
       },
-      body: JSON.stringify({ pergunta }),
+      body: JSON.stringify({ pergunta, campanhaId }),
       credentials: 'same-origin',
       signal: sinal,
     });
@@ -57,6 +62,9 @@ export class ConsultaDados {
       switch (evento) {
         case 'fontes':
           yield { tipo: 'fontes', fontes: valor as FonteDaResposta[] };
+          break;
+        case 'regras':
+          yield { tipo: 'regras', regras: valor as RegraDaCasaResposta[] };
           break;
         case 'aviso':
           yield { tipo: 'aviso', mensagem: valor as string };

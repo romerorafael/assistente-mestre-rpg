@@ -3,12 +3,13 @@ import { Api } from '../api/api';
 import {
   apiCsrfGet,
   apiLivrosGet,
+  apiLivrosIdCampanhasGet,
   apiLivrosIdDelete,
   apiLivrosIdGet,
   apiLivrosIdPaginasNumeroGet,
   apiLivrosPost,
 } from '../api/functions';
-import { LivroDetalheResposta, LivroResposta, PaginaResposta } from '../api/models';
+import { CampanhaQueUsaOLivro, LivroDetalheResposta, LivroResposta, PaginaResposta } from '../api/models';
 
 export interface DadosDoEnvio {
   titulo: string;
@@ -56,6 +57,11 @@ export class BibliotecaDados {
         idioma: dados.idioma,
       },
     });
+  }
+
+  /** Campanhas que escolheram o livro: a tela avisa antes de excluí-lo. */
+  campanhasQueUsam(id: string): Promise<CampanhaQueUsaOLivro[]> {
+    return this.api.invoke(apiLivrosIdCampanhasGet, { id });
   }
 
   async excluir(id: string): Promise<void> {

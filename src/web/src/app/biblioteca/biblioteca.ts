@@ -1,9 +1,10 @@
 import { Component, DestroyRef, ElementRef, InjectionToken, inject, signal, viewChild } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { LivroResposta } from '../api/models';
+import { CampanhaQueUsaOLivro, LivroResposta } from '../api/models';
 import { ErrosDoCampo, errosDaSubmissao } from '../contas/erros-do-formulario';
 import { errosDoServidor } from '../contas/mensagem-de-erro';
+import { RegrasDaCasa } from '../regras-da-casa/regras-da-casa';
 import { BibliotecaDados, DadosDoEnvio } from './biblioteca-dados';
 import { descreverSituacao, formatarTamanho } from './situacao';
 
@@ -29,7 +30,7 @@ const ENVIO_VAZIO: DadosDoEnvio = { titulo: '', sistema: '', edicao: '', idioma:
 
 @Component({
   selector: 'app-biblioteca',
-  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink],
+  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, RegrasDaCasa],
   template: `
     <h1>Biblioteca</h1>
     <p class="introducao">
@@ -116,6 +117,8 @@ const ENVIO_VAZIO: DadosDoEnvio = { titulo: '', sistema: '', edicao: '', idioma:
         }
       </ul>
     </section>
+
+    <app-regras-da-casa />
   `,
 })
 export class Biblioteca {
@@ -201,7 +204,15 @@ export class Biblioteca {
   }
 
   protected async excluir(livro: LivroResposta): Promise<void> {
-    if (!confirm(`Excluir "${livro.titulo}"? O texto extraído e o arquivo serão apagados.`)) {
+    this.erroDaLista.set(null);
+    let campanhas: CampanhaQueUsaOLivro[];
+    try {
+      campanhas = await this.dados.campanhasQueUsam(livro.id);
+    } catch (falha) {
+      this.erroDaLista.set(errosDoServidor(falha).geral);
+      return;
+    }
+    if (!confirm(`Excluir "${livro.titulo}"? O texto extraído e o arquivo serão apagados.${avisoDasCampanhas(campanhas)}`)) {
       return;
     }
     try {
@@ -255,4 +266,17 @@ export function validarArquivo(arquivo: File | null): string | null {
     return `O arquivo passa de ${TAMANHO_MAXIMO_MB} MB.`;
   }
   return null;
+}
+
+/** Texto acrescentado à confirmação quando o livro está em campanhas (decisão 8 da fatia 4). */
+export function avisoDasCampanhas(campanhas: CampanhaQueUsaOLivro[]): string {
+  if (campanhas.length === 0) {
+    return '';
+  }
+  const nomes = campanhas.map((c) => `"${c.nome}"`).join(', ');
+  const [onde, consultas] =
+    campanhas.length === 1
+      ? ['da campanha', 'A consulta dela deixa']
+      : [`das ${campanhas.length} campanhas`, 'As consultas delas deixam'];
+  return `\n\nEle está em uso e será tirado ${onde}: ${nomes}. ${consultas} de usá-lo.`;
 }

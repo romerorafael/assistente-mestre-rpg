@@ -88,4 +88,17 @@ describe('Sessao', () => {
 
     expect(sessao.usuario()).toBeNull();
   });
+
+  it('ao excluir a conta, busca o token, envia a senha e fica sem usuário', async () => {
+    const excluindo = sessao.excluirConta('minha senha');
+
+    (await proxima('GET', '/api/csrf')).flush(null, { status: 204, statusText: 'No Content' });
+    const exclusao = await proxima('POST', '/api/contas/exclusao');
+    expect(exclusao.request.body).toEqual({ senha: 'minha senha' });
+    exclusao.flush(null, { status: 204, statusText: 'No Content' });
+    (await proxima('GET', '/api/contas/eu')).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await excluindo;
+
+    expect(sessao.usuario()).toBeNull();
+  });
 });

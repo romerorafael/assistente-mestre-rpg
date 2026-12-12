@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { ErrosDoCampo, errosDaSubmissao } from '../erros-do-formulario';
@@ -11,6 +11,9 @@ import { Sessao } from '../sessao';
   template: `
     <app-moldura-de-conta>
       <h1>Entrar</h1>
+      @if (excluida()) {
+        <p class="aviso aviso-de-entrada" role="status">Sua conta foi excluída, com os livros, os arquivos e as campanhas.</p>
+      }
       <form [formRoot]="formulario">
         <label>
           E-mail
@@ -36,6 +39,9 @@ import { Sessao } from '../sessao';
 export class Entrar {
   private readonly sessao = inject(Sessao);
   private readonly router = inject(Router);
+
+  /** Vem de ?excluida=1, depois de excluir a conta. */
+  readonly excluida = input<string>();
 
   /** Erro que não pertence a um campo (senha errada, servidor fora). */
   protected readonly erro = signal<string | null>(null);

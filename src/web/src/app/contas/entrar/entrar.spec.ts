@@ -31,6 +31,16 @@ describe('Entrar', () => {
     return fixture.nativeElement.textContent as string;
   }
 
+  it('depois de excluir a conta, confirma a exclusão', async () => {
+    const fixture = await renderizar();
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+
+    fixture.componentRef.setInput('excluida', '1');
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Sua conta foi excluída');
+  });
+
   it('não chama a API e mostra os erros dos campos quando o formulário está vazio', async () => {
     const fixture = await renderizar();
 

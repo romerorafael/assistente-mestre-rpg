@@ -196,6 +196,12 @@ button,
   margin-top: 1.5rem;
   font-size: var(--t-0);
   color: var(--suave);
+
+  // Por exemplo, o espaço das regras da casa quase no fim.
+  &[data-tom='atencao'] {
+    font-weight: 700;
+    color: var(--atencao);
+  }
 }
 
 // --- Fita marcadora ----------------------------------------------------------
@@ -323,6 +329,16 @@ button,
     font-size: var(--t-0);
     color: var(--suave);
     padding: 0.5rem 0;
+
+    // O e-mail leva à página da conta; discreto como o texto que era antes.
+    a {
+      color: inherit;
+
+      &.ativo {
+        color: var(--tinta);
+        font-weight: 700;
+      }
+    }
   }
 }
 
@@ -359,7 +375,9 @@ button,
     font-size: var(--t-2);
   }
 
-  > section {
+  // As seções ficam dentro do componente da rota (app-biblioteca, app-campanha…), não
+  // direto em .conteudo.
+  > * > section {
     margin-top: 2.5rem;
   }
 
@@ -397,8 +415,10 @@ button,
   display: grid;
   gap: inherit;
 
+  // Uma coluna por campo, do mesmo tamanho: três na biblioteca, duas na campanha.
   @media (min-width: 40rem) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 1rem;
   }
 }
@@ -413,6 +433,7 @@ select {
   padding: 0 0.75rem;
   font: inherit;
   font-size: var(--t-1);
+  font-weight: 400;
   color: var(--tinta);
   background: var(--campo);
   border: 1px solid var(--linha);
@@ -598,6 +619,8 @@ textarea {
   padding: 0.75rem;
   font: inherit;
   font-size: var(--t-1);
+  // O label é negrito; o texto digitado não (o input já fazia isso, o textarea e o select não).
+  font-weight: 400;
   line-height: 1.5;
   color: var(--tinta);
   background: var(--campo);
@@ -725,4 +748,193 @@ textarea {
   line-height: 1.6;
   overflow-wrap: anywhere;
   border-left: 2px solid var(--linha);
+}
+
+// --- Campanhas -----------------------------------------------------------------
+
+// Só para leitores de tela: some da vista, mas continua no texto acessível.
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.acoes-da-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: -0.5rem 0 2rem;
+}
+
+.dica-da-secao {
+  margin: -0.75rem 0 1rem;
+  font-size: var(--t-0);
+  color: var(--suave);
+}
+
+.escolhas {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+// Alvo de toque de 44 px na linha inteira, não só na caixa.
+.escolha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-size: var(--t-1);
+  font-weight: 400;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    width: 1.25rem;
+    min-height: 1.25rem;
+    margin: 0;
+    accent-color: var(--destaque);
+  }
+}
+
+// Seção vinda de um componente filho da página: mesma distância das outras seções.
+app-jogadores,
+app-regras-da-casa {
+  display: block;
+  margin-top: 2.5rem;
+}
+
+.jogadores {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.jogador {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+
+  h3 {
+    margin: 0;
+    font-size: var(--t-1);
+  }
+
+  .acoes {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+.jogador-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.personagens {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+
+  li {
+    min-height: 2rem;
+  }
+}
+
+.formulario-curto {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linha);
+
+  button {
+    justify-self: start;
+  }
+}
+
+// Fichas coladas como texto costumam se alinhar com espaços: a fonte monoespaçada preserva isso.
+textarea.ficha {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: var(--t-0);
+  line-height: 1.6;
+}
+
+// Regras da casa: na Biblioteca, na campanha e, só para leitura, na Consulta.
+.regras {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.regra {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--atencao);
+  border-radius: var(--raio-controle);
+
+  .selo {
+    justify-self: start;
+  }
+}
+
+.texto-da-regra {
+  margin: 0;
+  // Preserva as quebras de linha digitadas pelo mestre.
+  white-space: pre-line;
+}
+
+.regras-consideradas {
+  padding: 1rem 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+
+  summary {
+    min-height: 44px;
+    align-content: center;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .dica {
+    margin: 0.25rem 0 0.75rem;
+  }
+}
+
+// Ação sem volta: a borda e o botão em vermelho avisam antes da leitura.
+.painel.perigo {
+  border-left: 4px solid var(--erro);
+
+  ul {
+    margin: 0 0 1.5rem;
+    padding-left: 1.25rem;
+  }
+}
+
+button.perigo {
+  color: var(--superficie);
+  background: var(--erro);
+  border-color: var(--erro);
+
+  &:hover {
+    background: var(--erro);
+    filter: brightness(0.88);
+  }
+}
+
+// Aviso acima do formulário de entrada (conta excluída): separa do primeiro campo.
+.aviso-de-entrada {
+  margin-bottom: 1.25rem;
 }

@@ -1,5 +1,7 @@
 using AssistenteMestre.Api.Features.Biblioteca;
+using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Features.RegrasDaCasa;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Livro> Livros => Set<Livro>();
     public DbSet<PaginaDoLivro> Paginas => Set<PaginaDoLivro>();
     public DbSet<Trecho> Trechos => Set<Trecho>();
+    public DbSet<Campanha> Campanhas => Set<Campanha>();
+    public DbSet<LivroDaCampanha> LivrosDasCampanhas => Set<LivroDaCampanha>();
+    public DbSet<Jogador> Jogadores => Set<Jogador>();
+    public DbSet<Personagem> Personagens => Set<Personagem>();
+    public DbSet<RegraDaCasa> RegrasDaCasa => Set<RegraDaCasa>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -77,6 +84,69 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             // Sem dimensão fixa: trocar o modelo de vetores não exige mudar a tabela. Sem
             // índice vetorial: a comparação exata bastou para este volume na fatia 0.
             trecho.Property(t => t.Vetor).HasColumnType("vector");
+        });
+
+        builder.Entity<Campanha>(campanha =>
+        {
+            campanha.ToTable("campanhas");
+            campanha.HasKey(c => c.Id);
+            campanha.HasOne<Usuario>().WithMany().HasForeignKey(c => c.MestreId).OnDelete(DeleteBehavior.Cascade);
+            campanha.Property(c => c.Nome).HasMaxLength(Campanha.TamanhoMaximoNome);
+            campanha.Property(c => c.Sistema).HasMaxLength(Campanha.TamanhoMaximoSistema);
+            campanha.Property(c => c.Edicao).HasMaxLength(Campanha.TamanhoMaximoEdicao);
+            campanha.Property(c => c.Ambientacao).HasMaxLength(Campanha.TamanhoMaximoAmbientacao);
+            campanha.Property(c => c.HistoriaTroncal).HasMaxLength(Campanha.TamanhoMaximoHistoriaTroncal);
+            campanha.Property(c => c.Anotacoes).HasMaxLength(Campanha.TamanhoMaximoAnotacoes);
+            // uint com IsRowVersion: o Npgsql mapeia para a coluna de sistema xmin, que o
+            // PostgreSQL atualiza sozinho a cada UPDATE. Não cria coluna nova.
+            campanha.Property(c => c.Versao).IsRowVersion();
+            campanha.HasIndex(c => new { c.MestreId, c.AtualizadaEm });
+        });
+
+        builder.Entity<LivroDaCampanha>(vinculo =>
+        {
+            vinculo.ToTable("livros_das_campanhas");
+            vinculo.HasKey(v => new { v.CampanhaId, v.LivroId });
+            vinculo.HasOne<Campanha>().WithMany().HasForeignKey(v => v.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            // Excluir o livro desfaz o vínculo; o aviso ao mestre vem antes, na tela (regra 12).
+            vinculo.HasOne<Livro>().WithMany().HasForeignKey(v => v.LivroId).OnDelete(DeleteBehavior.Cascade);
+            vinculo.HasIndex(v => v.LivroId);
+        });
+
+        builder.Entity<Jogador>(jogador =>
+        {
+            jogador.ToTable("jogadores");
+            jogador.HasKey(j => j.Id);
+            jogador.HasOne<Campanha>().WithMany().HasForeignKey(j => j.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            jogador.Property(j => j.Nome).HasMaxLength(Jogador.TamanhoMaximoNome);
+            jogador.HasIndex(j => new { j.CampanhaId, j.CriadoEm });
+        });
+
+        builder.Entity<Personagem>(personagem =>
+        {
+            personagem.ToTable("personagens");
+            personagem.HasKey(p => p.Id);
+            // Dois caminhos de cascade a partir da campanha (direto e pelo jogador): o
+            // PostgreSQL aceita; o SQL Server recusaria.
+            personagem.HasOne<Campanha>().WithMany().HasForeignKey(p => p.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            personagem.HasOne<Jogador>().WithMany().HasForeignKey(p => p.JogadorId).OnDelete(DeleteBehavior.Cascade);
+            personagem.Property(p => p.Nome).HasMaxLength(Personagem.TamanhoMaximoNome);
+            personagem.Property(p => p.Ficha).HasMaxLength(Personagem.TamanhoMaximoFicha);
+            personagem.Property(p => p.Historia).HasMaxLength(Personagem.TamanhoMaximoHistoria);
+            personagem.Property(p => p.Versao).IsRowVersion();
+            personagem.HasIndex(p => new { p.CampanhaId, p.CriadoEm });
+            personagem.HasIndex(p => p.JogadorId);
+        });
+
+        builder.Entity<RegraDaCasa>(regra =>
+        {
+            regra.ToTable("regras_da_casa");
+            regra.HasKey(r => r.Id);
+            regra.HasOne<Usuario>().WithMany().HasForeignKey(r => r.MestreId).OnDelete(DeleteBehavior.Cascade);
+            // Opcional: sem campanha, a regra vale para a biblioteca inteira.
+            regra.HasOne<Campanha>().WithMany().HasForeignKey(r => r.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            regra.Property(r => r.Texto).HasMaxLength(RegraDaCasa.TamanhoMaximoTexto);
+            regra.HasIndex(r => new { r.MestreId, r.CampanhaId });
         });
     }
 }

@@ -98,16 +98,26 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>Cria uma conta por convite e devolve um cliente já logado nela.</summary>
-    public async Task<ClienteApi> CriarMestreLogadoAsync()
+    public const string SenhaPadrao = "uma senha bem longa";
+
+    public Task<ClienteApi> CriarMestreLogadoAsync() => CriarMestreLogadoAsync(EmailUnico());
+
+    public async Task<ClienteApi> CriarMestreLogadoAsync(string email)
     {
-        const string senha = "uma senha bem longa";
-        var email = EmailUnico();
+        const string senha = SenhaPadrao;
         var convite = await CriarConviteAsync(email);
         var cliente = CriarCliente();
         (await cliente.CadastrarAsync(email, senha, convite)).EnsureSuccessStatusCode();
         (await cliente.EntrarAsync(email, senha)).EnsureSuccessStatusCode();
         await cliente.PrepararCsrfAsync(); // token novo para a identidade que acabou de entrar
         return cliente;
+    }
+
+    /// <summary>Conta direto no banco, sem a API: prova que linhas foram apagadas de verdade.</summary>
+    public async Task<int> ContarAsync(Func<AppDbContext, int> contagem)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return contagem(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
     public static string EmailUnico() => $"mestre-{Guid.NewGuid():N}@exemplo.com";

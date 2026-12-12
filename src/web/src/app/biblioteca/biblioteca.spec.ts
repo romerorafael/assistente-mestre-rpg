@@ -2,15 +2,18 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LivroResposta } from '../api/models';
-import { Biblioteca, INTERVALO_DE_ATUALIZACAO } from './biblioteca';
+import { Biblioteca, INTERVALO_DE_ATUALIZACAO, avisoDasCampanhas } from './biblioteca';
 import { BibliotecaDados } from './biblioteca-dados';
 import { livroDeTeste } from './livro-de-teste';
+import { RegrasDaCasaDados } from '../regras-da-casa/regras-da-casa-dados';
+import { respostaDeRegras } from '../regras-da-casa/regras-de-teste';
 
 describe('Biblioteca', () => {
   let dados: {
     listar: ReturnType<typeof vi.fn>;
     enviar: ReturnType<typeof vi.fn>;
     excluir: ReturnType<typeof vi.fn>;
+    campanhasQueUsam: ReturnType<typeof vi.fn>;
   };
 
   async function renderizar(livros: LivroResposta[] = []) {
@@ -18,6 +21,7 @@ describe('Biblioteca', () => {
       listar: vi.fn().mockResolvedValue(livros),
       enviar: vi.fn().mockResolvedValue(livroDeTeste({ situacao: 'Pendente' })),
       excluir: vi.fn().mockResolvedValue(undefined),
+      campanhasQueUsam: vi.fn().mockResolvedValue([]),
     };
     TestBed.configureTestingModule({
       imports: [Biblioteca],
@@ -25,6 +29,7 @@ describe('Biblioteca', () => {
         provideRouter([]),
         { provide: BibliotecaDados, useValue: dados },
         { provide: INTERVALO_DE_ATUALIZACAO, useValue: 10 },
+        { provide: RegrasDaCasaDados, useValue: { listar: vi.fn().mockResolvedValue(respostaDeRegras()) } },
       ],
     });
     const fixture = TestBed.createComponent(Biblioteca);
@@ -140,5 +145,44 @@ describe('Biblioteca', () => {
     expect(confirmar).toHaveBeenCalledTimes(2);
     expect(dados.excluir).toHaveBeenCalledWith('a');
     expect(fixture.nativeElement.textContent).not.toContain('Para apagar');
+    expect(confirmar.mock.calls[0][0]).not.toContain('em uso');
+    confirmar.mockRestore();
+  });
+
+  it('livro em uso: a confirmação nomeia as campanhas que vão perdê-lo', async () => {
+    const fixture = await renderizar([livroDeTeste({ id: 'a', titulo: 'Em uso' })]);
+    dados.campanhasQueUsam.mockResolvedValue([
+      { id: 'c1', nome: 'Vale' },
+      { id: 'c2', nome: 'Torre' },
+    ]);
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    (fixture.nativeElement.querySelector('.livro button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(dados.campanhasQueUsam).toHaveBeenCalledWith('a');
+    expect(confirmar.mock.calls[0][0]).toContain('será tirado das 2 campanhas: "Vale", "Torre". As consultas delas deixam de usá-lo.');
+    expect(dados.excluir).not.toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
+
+  it('se não der para saber as campanhas, não pergunta nem exclui', async () => {
+    const fixture = await renderizar([livroDeTeste({ id: 'a', titulo: 'Em uso' })]);
+    dados.campanhasQueUsam.mockRejectedValue(new Error('fora do ar'));
+    const confirmar = vi.spyOn(window, 'confirm');
+
+    (fixture.nativeElement.querySelector('.livro button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(dados.excluir).not.toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
+});
+
+describe('avisoDasCampanhas', () => {
+  it('fica vazio sem campanhas e usa o singular com uma', () => {
+    expect(avisoDasCampanhas([])).toBe('');
+    expect(avisoDasCampanhas([{ id: 'c', nome: 'Vale' }])).toContain('será tirado da campanha: "Vale". A consulta dela deixa de usá-lo.');
   });
 });

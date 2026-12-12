@@ -92,7 +92,7 @@ public static class ComandoAvaliacao
             for (var r = 0; r < repeticoes; r++)
             {
                 var cronometro = Stopwatch.StartNew();
-                resultados.Add(await busca.BuscarAsync(mestreId.Value, item.Pergunta, CancellationToken.None));
+                resultados.Add(await busca.BuscarAsync(mestreId.Value, campanhaId: null, item.Pergunta, CancellationToken.None));
                 tempos.Add(cronometro.Elapsed.TotalMilliseconds);
             }
 

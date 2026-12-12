@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Infraestrutura;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -27,6 +28,11 @@ public sealed record LoginRequisicao(
     [property: MaxLength(256, ErrorMessage = Mensagens.MuitoLongo)]
     string Senha);
 
+public sealed record ExclusaoDaContaRequisicao(
+    [property: Required(ErrorMessage = "Digite sua senha para confirmar.")]
+    [property: MaxLength(256, ErrorMessage = Mensagens.MuitoLongo)]
+    string Senha);
+
 internal static class Mensagens
 {
     public const string Obrigatorio = "Campo obrigatório.";
@@ -35,7 +41,7 @@ internal static class Mensagens
 
 public sealed record UsuarioResposta(Guid Id, string Email);
 
-public static class ContasEndpoints
+public static partial class ContasEndpoints
 {
     public static RouteGroupBuilder MapContas(this RouteGroupBuilder api)
     {
@@ -52,6 +58,11 @@ public static class ContasEndpoints
         contas.MapPost("/logout", SairAsync)
             .RequireAuthorization()
             .WithSummary("Encerra a sessão.");
+
+        contas.MapPost("/exclusao", ExcluirContaAsync)
+            .RequireAuthorization()
+            .RequireRateLimiting(ContasServicos.PoliticaTentativas)
+            .WithSummary("Exclui a conta e tudo dela: livros, arquivos, campanhas e regras. Pede a senha de novo.");
 
         contas.MapGet("/eu", ObterUsuarioAtualAsync)
             .RequireAuthorization()
@@ -152,6 +163,74 @@ public static class ContasEndpoints
             ? TypedResults.Unauthorized()
             : TypedResults.Ok(new UsuarioResposta(usuario.Id, usuario.Email!));
     }
+
+    /// <summary>
+    /// Primeiro o banco (cascade a partir do usuário), depois o disco, como melhor esforço:
+    /// se a pasta não sair, nada no banco aponta para ela, e o erro fica no log para limpeza
+    /// manual. O contrário deixaria uma conta apontando para arquivos já apagados.
+    /// </summary>
+    private static async Task<Results<NoContent, ValidationProblem, ProblemHttpResult, UnauthorizedHttpResult>> ExcluirContaAsync(
+        ExclusaoDaContaRequisicao requisicao,
+        ClaimsPrincipal principal,
+        AppDbContext db,
+        UserManager<Usuario> usuarios,
+        SignInManager<Usuario> login,
+        IArmazenamentoDeArquivos arquivos,
+        ILoggerFactory logs,
+        CancellationToken cancelamento)
+    {
+        var usuario = await usuarios.GetUserAsync(principal);
+        if (usuario is null)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        // Conta tentativas erradas como o login: quem pegou a sessão aberta não testa senhas à vontade.
+        var conferencia = await login.CheckPasswordSignInAsync(usuario, requisicao.Senha, lockoutOnFailure: true);
+        if (conferencia.IsLockedOut)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status429TooManyRequests,
+                title: "Muitas tentativas. Tente de novo em alguns minutos.");
+        }
+
+        if (!conferencia.Succeeded)
+        {
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { ["Senha"] = ["Senha incorreta."] },
+                title: "Senha incorreta.");
+        }
+
+        await using (var transacao = await db.Database.BeginTransactionAsync(cancelamento))
+        {
+            // O convite guarda o e-mail; sem a conta, não serve para mais nada.
+            await db.Convites.Where(c => c.Email == usuario.Email).ExecuteDeleteAsync(cancelamento);
+            var resultado = await usuarios.DeleteAsync(usuario);
+            if (!resultado.Succeeded)
+            {
+                return TypedResults.Problem(statusCode: StatusCodes.Status500InternalServerError, title: "Não foi possível excluir a conta.");
+            }
+
+            await transacao.CommitAsync(cancelamento);
+        }
+
+        await login.SignOutAsync();
+
+        try
+        {
+            arquivos.ExcluirDoMestre(usuario.Id);
+        }
+        catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
+        {
+            // Só o id, que já não identifica ninguém no banco: nada de e-mail no log.
+            LogPastaNaoExcluida(logs.CreateLogger(typeof(ContasEndpoints)), erro, usuario.Id);
+        }
+
+        return TypedResults.NoContent();
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Conta {MestreId} excluída, mas a pasta de arquivos ficou no disco.")]
+    private static partial void LogPastaNaoExcluida(ILogger log, Exception erro, Guid mestreId);
 
     private static ProblemHttpResult ConviteInvalido() =>
         TypedResults.Problem(

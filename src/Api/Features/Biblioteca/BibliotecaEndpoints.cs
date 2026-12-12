@@ -67,6 +67,9 @@ public sealed record ContagemDeTrechos(int Total, int ComVetor)
 }
 
 /// <summary>Livro e os números das páginas sem texto, que ficam fora da consulta.</summary>
+/// <summary>Campanha que escolheu o livro: a tela avisa antes de excluí-lo.</summary>
+public sealed record CampanhaQueUsaOLivro(Guid Id, string Nome);
+
 public sealed record LivroDetalheResposta(LivroResposta Livro, int[] NumerosSemTexto);
 
 public sealed record PaginaResposta(int Numero, string? NumeroImpresso, string Texto, bool TemTexto, int TotalPaginas);
@@ -101,6 +104,8 @@ public static partial class BibliotecaEndpoints
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
             .WithSummary("O PDF original, para abrir no visualizador do navegador na página citada (ADR 0013).");
 
+        livros.MapGet("/{id:guid}/campanhas", ListarCampanhasAsync)
+            .WithSummary("Campanhas que usam o livro. Excluir o livro tira-o delas.");
         livros.MapDelete("/{id:guid}", ExcluirAsync)
             .WithSummary("Exclui o livro, o texto e o arquivo.");
 
@@ -250,6 +255,25 @@ public static partial class BibliotecaEndpoints
         // Sem nome de download: "inline" faz o navegador abrir o PDF no próprio visualizador.
         // Range permite ao visualizador ler só o pedaço que precisa de um arquivo grande.
         return TypedResults.Stream(pdf, "application/pdf", enableRangeProcessing: true);
+    }
+
+    private static async Task<Results<Ok<CampanhaQueUsaOLivro[]>, NotFound>> ListarCampanhasAsync(
+        Guid id, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancelamento)
+    {
+        var mestreId = principal.IdDoMestre();
+        if (!await db.Livros.AnyAsync(l => l.Id == id && l.MestreId == mestreId, cancelamento))
+        {
+            return TypedResults.NotFound();
+        }
+
+        // O livro é do mestre, e só o dono escolhe livros para as campanhas dele; o filtro
+        // por mestre na campanha é redundante, mas mantém a regra "toda consulta filtra".
+        var campanhas = await db.Campanhas
+            .Where(c => c.MestreId == mestreId && db.LivrosDasCampanhas.Any(lc => lc.CampanhaId == c.Id && lc.LivroId == id))
+            .OrderBy(c => c.Nome)
+            .Select(c => new CampanhaQueUsaOLivro(c.Id, c.Nome))
+            .ToArrayAsync(cancelamento);
+        return TypedResults.Ok(campanhas);
     }
 
     private static async Task<Results<NoContent, NotFound>> ExcluirAsync(

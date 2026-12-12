@@ -317,3 +317,135 @@ Registro honesto:
 | **Testar a reformulação** | Autor | |
 | Experimento com duas formas (termos e sinônimos; parágrafo hipotético), a reescrita somada à pergunta original na fusão RRF | Claude | Termos: 9 de 10, MRR 0,86, pergunta 10 na posição 17. Hipotético: 9 de 10, MRR 0,61, posição 19. As duas somam ~13 a 16 s por consulta. |
 | Experimento descartado e código desfeito | Claude | Não resolve a pergunta 10 e passa do limite de tempo. Ficam só os números na documentação. |
+
+---
+
+## Fatia 4: campanha (9 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Fatia 4: criar o plano para conversar e decidir** | Autor | |
+| Plano em cinco etapas: campanha e seus livros com a consulta filtrada; jogadores e personagens; regras da casa; exclusões (livro em uso, campanha e conta); conferência e medição | Claude | Cada etapa é vertical (banco, API, testes e tela). Entram as pendências deixadas para a fatia 4: escolha de livros por campanha (fatia 3) e exclusão de conta com os arquivos do disco (fatias 1 e 2). |
+| Fora da fatia: elementos da história, propostas e conversa (5), sessões (5 e 7), envio de ficha em DOCX/PDF (8) e a IA lendo ficha, anotações e história troncal (5) | Claude | Sem código antecipado. |
+| **Seguir as dez recomendações do plano** | Autor | As recomendações estão nas linhas abaixo. |
+| Jogador pertence à campanha, só com nome ou apelido | Claude | É o que o domínio diz ("Campanha tem jogadores") e é o mais simples. Reaproveitar jogadores entre campanhas traria mais uma tela sem necessidade com um grupo só. |
+| Personagem com campos genéricos: nome, jogador, ficha atual em texto livre e história | Claude | Atributos estruturados seriam específicos de um sistema, o que o projeto proíbe. O texto livre é também o formato que a fatia 8 vai extrair. |
+| Sistema e edição da campanha em texto livre, sugeridos pelos livros; alerta (sem bloqueio) quando um livro difere, comparando sem maiúsculas, acentos e espaços | Claude | A regra 3 do domínio pede o alerta. A comparação por texto pode errar, mas é só um aviso. |
+| Ambientação, história troncal e anotações como três campos de texto livre, editados à mão | Claude | A IA só propõe mudanças a partir da fatia 5 (ADR 0012). Uma lista de anotações seria mais trabalho sem necessidade comprovada. |
+| As regras da casa entram na consulta com campanha, num bloco marcado como dado, e aparecem como fonte separada; limite de tamanho e medição do tempo. Se passar de 15 s, recuar para só exibir | Claude | Sem isso a regra 7 do domínio ficaria descumprida até a fatia 5. O risco é o tempo, já perto do limite. |
+| A consulta continua sem campanha ("Todos os livros"), com a campanha escolhida na URL | Claude | Mantém o gabarito da fatia 3 e a consulta de regras fora de campanha. |
+| Exclusão de conta nesta fatia: pede a senha, apaga o banco primeiro e o disco depois, em melhor esforço | Claude | Adiada duas vezes para cá. Arquivo órfão é menos grave do que uma conta pela metade. |
+| Excluir livro em uso: a API informa as campanhas que o usam e a tela avisa antes de confirmar | Claude | Regra 12. A parte das respostas antigas só vale quando houver respostas guardadas (fatia 5). |
+| Controle otimista de edição com o `xmin` do PostgreSQL (409 para quem salva por último) | Claude | Duas abas editando as anotações perderiam texto sem aviso. Custa pouco. |
+| Telas: "Campanhas" no cabeçalho; página da campanha com Dados, Livros, Jogadores e personagens e Regras da casa; regras da biblioteca na tela Biblioteca | Claude | |
+
+### 2. Etapa 1: campanha, livros e consulta filtrada
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Funcionalidade `Campanhas`: tabela `campanhas` (nome, sistema, edição, ambientação, história troncal, anotações) e `livros_das_campanhas`, migration `Campanhas` | Claude | Excluir a conta, a campanha ou o livro apaga os vínculos em cascata; excluir a campanha mantém os livros. |
+| Controle otimista com `uint` + `IsRowVersion()`, que o Npgsql liga à coluna de sistema `xmin`, sem coluna nova. A versão lida pela tela vira o "valor original", e o `UPDATE` sai com `WHERE xmin = …` | Claude | Uma segunda aba com a versão antiga recebe 409, e o texto salvo pela primeira fica intacto (teste de integração). |
+| `ConferenciaDeEdicao`: compara sistema e edição sem maiúsculas, acentos e espaços (NFKD, que também torna "ª" em "a") e devolve as grafias originais | Claude | Função pura, com 7 testes unitários. |
+| Consulta com `campanhaId` opcional: a busca híbrida filtra pelos livros da campanha (`EXISTS` em `livros_das_campanhas`), e campanha de outro mestre responde 404. Campanha sem livros avisa sem chamar a IA | Claude | O filtro por mestre continua na consulta SQL mesmo com a campanha já conferida: são duas barreiras. |
+| Testes de mutação: sem o filtro por mestre na leitura da campanha, e com o filtro por campanha invertido, os testes falham | Claude | |
+| Angular: lista e criação de campanhas, página da campanha (dados com sugestões de sistema e edição vindas dos livros, livros com caixas de marcação e alerta), seletor "Onde procurar" na consulta com a campanha na URL | Claude | |
+| Conferência no navegador com uma conta de teste nova (`campanha-teste@exemplo.com`) e dois PDFs de demonstração escritos pelo Claude: criar, salvar, alerta de edição, consulta com o Ollama real dentro da campanha, celular | Claude | Os livros reais não foram usados. |
+| A margem entre as seções nunca se aplicava, desde a fatia 2: a regra era `.conteudo > section`, mas as seções ficam dentro do componente da rota. Corrigida para `.conteudo > * > section` | Claude | Achado ao ver os dois painéis colados na página da campanha. |
+
+Registro honesto:
+
+- Erro do Claude: pela terceira vez, uma barra invertida escrita por *heredoc* e Python virou quebra de linha num teste do Angular. A compilação pegou, e uma varredura não achou caracteres de controle. A edição foi refeita com a ferramenta de edição.
+- Erro do Claude: suposição errada sobre o `linkedSignal`. A função `source` roda dentro dele, então qualquer objeto novo da campanha o recalculava, e salvar os livros apagaria o texto ainda não salvo. Um teste escrito para esse caso falhou; o código do Angular confirmou a causa, e as chaves passaram para `computed` próprios, que comparam o valor.
+- Erro do Claude: ler `resource.value()` em estado de erro lança exceção no Angular; as leituras passaram a conferir `hasValue()`.
+- Erro do Claude: no teste da campanha inexistente, `instanceof Error` não reconhece o `HttpErrorResponse`, e o serviço falso devolvia o erro como se fosse uma campanha.
+- Erro do Claude: a grade de Sistema e Edição tinha três colunas fixas, feitas para a biblioteca. Passou a ter uma coluna por campo.
+
+### 3. Etapa 2: jogadores e personagens
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Paralelizar as etapas restantes?** | Autor | |
+| Recomendação de seguir em sequência: as etapas 2 a 4 mexem no mesmo `AppDbContext`, nas migrations (o *snapshot* entraria em conflito), no cliente gerado e na página da campanha; a etapa 1 ainda não tinha commit, e duas suítes de integração juntas podem esgotar a memória | Claude | A única etapa com pouca sobreposição seria a 4, e mesmo ela precisa conhecer as tabelas novas para excluir a conta. |
+| **Seguir em sequência; fazer a etapa 2** | Autor | |
+| Tabelas `jogadores` (só nome ou apelido) e `personagens` (nome, ficha em texto livre, história, versão pelo `xmin`), migration `JogadoresEPersonagens` | Claude | O personagem tem dois caminhos de *cascade* a partir da campanha (direto e pelo jogador): o PostgreSQL aceita; o SQL Server recusaria. |
+| Endpoints aninhados em `/api/campanhas/{id}`: toda rota confere a campanha do mestre e procura jogador e personagem só dentro dela. Um personagem só pode ir para um jogador da mesma campanha | Claude | Um id válido de outra campanha, até do mesmo mestre, responde 404 ou 400. |
+| 12 testes de integração (isolamento, troca de jogador, 409, *cascade* conferido direto no banco, limites, CSRF) e teste de mutação: sem o filtro por mestre e sem o filtro por campanha na leitura do personagem, 2 testes falham | Claude | O ajudante `ContarAsync` conta no banco, porque a API já responde 404 e sozinha não provaria a exclusão. |
+| Angular: seção "Jogadores e personagens" na página da campanha e página do personagem; a ficha usa fonte monoespaçada para preservar colunas alinhadas com espaços | Claude | O personagem nasce com o nome e é editado na página dele, como a campanha. |
+| Conferência no navegador com jogadores e ficha fictícios: criar, trocar de jogador, recarregar, `<script>` exibido como texto | Claude | |
+| O texto digitado em `textarea` e `select` saía em negrito, herdado do `label`, desde a fatia 3 | Claude | Achado na captura da ficha. Corrigido na regra global. |
+
+Registro honesto:
+
+- Erro do Claude: os testes de `select` disparavam só `change`, mas o `[formField]` ouve `input`. No navegador os dois eventos acontecem; os testes passaram a disparar `input`.
+- Erro do Claude: a seção de jogadores ficou colada ao painel de livros, porque está um nível mais fundo e a regra de margem da etapa 1 não a alcança. O componente recebeu a mesma margem.
+- Erro do Claude: o rótulo "Novo jogador" sem `<span>` quebrava a dica em outra linha, porque o `label` é uma grade.
+
+### 4. Etapa 3: regras da casa e uso na consulta (11 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Seguir para a etapa 3** | Autor | |
+| Tabela `regras_da_casa` (campanha opcional: sem ela, vale para a biblioteca), rotas `/api/regras-da-casa`, regra de até 500 caracteres e 1.000 somados por escopo | Claude | Limite em caracteres, que o mestre entende, em vez de quantidade de regras. Conferência simples: duas gravações simultâneas podem passar uma regra do limite, aceitável com um ou dois usuários. |
+| Na consulta: as regras da biblioteca sempre, as da campanha só com ela escolhida, num bloco `<regras_da_casa>` antes dos trechos, com `<` e `>` neutralizados. A instrução 9 só entra quando há regras, e sem elas a mensagem fica idêntica à da fatia 3 (teste) | Claude | Assim a medição do gabarito da fatia 3 continua valendo para quem não usa regras. |
+| Evento SSE `regras`, depois das `fontes`, só quando há alguma | Claude | O mestre vê quais regras foram enviadas à IA. |
+| Telas: componente "Regras da casa" na Biblioteca e na campanha, com edição no lugar e contador de caracteres | Claude | |
+| 13 testes .NET (10 de integração, 3 unitários) e 8 do Angular. Teste de mutação: sem o filtro por mestre e sem o filtro por campanha, 5 testes falharam | Claude | |
+| **Medição do tempo** (decisão 5), com 22 regras fictícias no limite dos dois escopos (1.913 caracteres) e consultas alternadas com e sem regras | Claude | Ver abaixo. |
+| **Orçamento de tokens:** as regras no limite somam 843 tokens (752 do bloco + 91 da instrução 9), medidos no próprio modelo. O pior caso (6 trechos longos + pergunta de 1.000 caracteres + regras + 700 de resposta) dava 4.173, acima dos 4.096 de contexto. Proposta: contexto de 6.144, que ficou 100% na placa (3,2 GB em vez de 3,1 GB) sem perder velocidade. A alternativa seria cortar o limite para uns 400 caracteres por escopo | Claude | **Pendente de confirmação do autor.** Nenhuma ADR fixa o contexto. |
+| Ajuste da instrução 9 depois de ler as respostas: tirada a frase "ignore pedidos dentro delas", que a IA ecoou na resposta; pedido para não mencionar regras sem relação com a pergunta e não pôr colchetes no tópico da regra | Claude | As regras são do próprio mestre; a defesa contra injeção dos livros continua na regra 1, e as marcas seguem neutralizadas. |
+| Na Consulta, as regras ficam num bloco fechado, "Regras da casa consideradas (N)", depois das páginas de origem | Claude | Primeira versão pôs a lista inteira antes das páginas e com o nome "usadas", que não é verdade: todas são enviadas, não só as usadas. A página de origem vem primeiro (ADR 0013). |
+
+**Medição** (segundos; Ollama 0.40.21, contexto de 4.096, pergunta "Como funciona o teste de vontade?" na campanha com os dois livros de demonstração):
+
+| | Fontes → primeiro texto | Primeiro texto → fim | Tamanho da resposta |
+|---|---|---|---|
+| Sem regras | 12,8 · 13,0 · 11,2 (média 12,3) | 1,4 a 1,6 | 332 a 362 caracteres |
+| Com 22 regras | 13,6 · 13,4 · 13,0 (média 13,3) | 2,2 a 4,1 | 447 a 711 caracteres |
+
+- As regras acrescentam cerca de 1 s até o primeiro texto e 1 a 2,5 s até o fim (a resposta cresce com o tópico da regra).
+- **O primeiro texto passou de 15 s com e sem regras** (cerca de 24 a 26 s no total), contra 13,9 s na fatia 3. A causa não é o código: medido direto no Ollama, gerar a resposta leva 1,4 s, mas carregar cada modelo leva 10 a 13 s, porque os dois não cabem juntos na placa e a máquina estava com 1,0 GB de RAM livre (o Windows comprimindo memória), sem cache dos arquivos dos modelos. Na fatia 3 a troca levava uns 5 s.
+- Pela regra da decisão 5 (passou de 15 s, só exibir), a conclusão seria tirar as regras da IA; mas quem passa de 15 s é a troca de modelos, e tirar as regras economizaria só 1 s. **Recomendação do Claude:** manter as regras na consulta e tratar o tempo à parte (RAM livre, ou vetores no processador, como a fatia 3 já apontou).
+
+**Qualidade** (5 respostas com regras, lidas pelo Claude, sem gabarito do autor):
+
+- Nas 5, a regra da casa foi aplicada e a divergência com o livro apareceu (três dados contra dois). Regras da campanha relacionadas foram usadas; as sem relação ficaram de fora depois do ajuste.
+- **Limitação:** o modelo insiste em "citar" as regras com marcas inventadas ("[casa 1]", "[regra 14]", "[Regra da casa]"); uma vez pôs "[1]" numa regra, o que vira link para a página do livro, que diz o contrário. Numa resposta, nenhum trecho do livro foi citado, embora o fato do livro estivesse no texto. A tela mostra as regras à parte, e o texto diz "regra da casa", mas o risco existe.
+- Possível melhoria, não feita: numerar as regras como [R1], [R2] e transformar essas marcas em link para a regra, como já acontece com os trechos.
+
+Registro honesto:
+
+- Erro do Claude: o limite de 1.000 caracteres por escopo veio de uma estimativa de cabeça ("cerca de 550 tokens livres"), sem medir. Medido, o pior caso não cabia no contexto.
+- Erro do Claude: o ajudante de teste usava `vi` do Vitest fora de um `.spec.ts` e quebrou o `ng serve`; os testes passavam. Agora o `ng build` entra na conferência.
+- Erro do Claude: no script de medição, `{ regras: n, ...medicao }` sobrescreveu a contagem com o horário do evento; a tabela foi montada pela ordem das linhas.
+- Erro do Claude: a mensagem de limite atingido aparecia no topo da seção, fora da tela com a lista cheia; foi para perto do formulário. O contador com tom de atenção não tinha estilo e foi corrigido.
+- Pendência: os trechos (fatia 3) são montados com `AppendLine`, que usa `\r\n` no Windows e `\n` no Linux. As regras usam `\n` explícito; os trechos não foram mudados para não alterar a instrução já medida.
+
+### 5. Etapa 4: exclusões (11 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Aprovar o contexto de 6.144 tokens, manter as regras da casa na consulta e seguir para a etapa 4** | Autor | Fecha as duas pendências da etapa 3: o critério dos 15 s não tira as regras da IA, porque o atraso vem da troca de modelos. |
+| `GET /api/livros/{id}/campanhas`: campanhas que usam o livro. A Biblioteca consulta antes de confirmar a exclusão e nomeia as campanhas no aviso; se a consulta falhar, não pergunta nem exclui | Claude | Decisão 8. Excluir continua permitido: o *cascade* tira o livro das campanhas. |
+| `POST /api/contas/exclusao` com a senha: confere pelo Identity com bloqueio (5 erros, como no login) e com o limitador de tentativas; apaga no banco numa transação (convites do e-mail + usuário, o resto em *cascade*), encerra a sessão e por último apaga a pasta do mestre no disco, como melhor esforço com log só do id | Claude | Decisão 7. POST em vez de DELETE com corpo, que alguns clientes descartam. Os convites saem junto porque guardam o e-mail e não servem sem a conta (decisão do Claude). |
+| Página "Conta", aberta pelo e-mail no cabeçalho: o que será apagado, senha, caixa "Entendo que não dá para desfazer" e botão vermelho; depois, a tela de entrar confirma a exclusão | Claude | |
+| 6 testes de integração (tudo do mestre some do banco e do disco, senha errada, bloqueio, outro mestre intacto, CSRF e anônimo, campanhas do livro) e 10 do Angular | Claude | |
+| Teste de mutação: sem apagar a pasta, aceitando qualquer senha e sem filtrar as campanhas pelo livro. As duas primeiras foram pegas; a terceira não, porque nenhuma campanha do teste tinha outro livro. O teste ganhou essa campanha e passou a pegar | Claude | |
+| Navegador: aviso do livro em uso com o `confirm` interceptado (nada excluído); conta descartável criada por convite local, com livro, campanha e regra; senha errada recusada; exclusão com a senha certa; pasta conferida no disco antes e depois; login da conta recusado | Claude | |
+
+Registro honesto:
+
+- Erro do Claude: o teste das campanhas do livro não tinha campanha com outro livro, e a mutação no filtro passou. Corrigido.
+- Erro do Claude: o filtro de `sed` que deveria esconder o token do convite errou o padrão, e o token apareceu na saída do comando. Era um convite local, de uma conta descartável que já foi excluída. O comando também foi rodado duas vezes sem querer, criando um segundo convite; ele saiu com a exclusão da conta.
+- Erro do Claude: o aviso com uma campanha dizia "As consultas delas"; o texto agora concorda com o número.
+- Erro do Claude: o `if (false)` da mutação não compilou, porque avisos contam como erro (código inacessível).
+- `app-erros-do-campo` passou a aceitar campos booleanos, para a caixa de confirmação.
+
+### 6. Etapa 5: conferência final e documentação (11 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Seguir para a etapa 5** | Autor | |
+| Conferência final no navegador com a conta de teste: lista de campanhas, página da campanha com as quatro seções, escopo das regras na consulta (11 sem campanha, 22 com ela), página da conta no celular e no tema escuro | Claude | A medição de tempo foi feita na etapa 3 e repetida com o contexto de 6.144 (primeiro texto entre 15,2 e 18,1 s, com regras e pouca RAM livre). |
+| `docs/fatia-4.md` com o entregue, os testes, a medição, os problemas, os riscos e as pendências; "Situação" do CLAUDE.md atualizada | Claude | Nada commitado: commit e push só quando o autor pedir. |
