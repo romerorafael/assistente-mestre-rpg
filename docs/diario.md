@@ -570,3 +570,12 @@ Registro honesto (erros do Claude):
 | **O CI falhou**, no `dotnet restore`, antes de compilar: o NuGet passou a apontar vulnerabilidades (uma moderada e uma alta) em `Microsoft.AspNetCore.Identity.EntityFrameworkCore` e `Microsoft.Extensions.Identity.Core` 11.0.0, e o projeto trata alertas como erro | Claude | Visto com o `gh`, depois que ele ganhou login nesta máquina. Não é falha do código da fatia: localmente, os 240 testes do .NET e os 159 do Angular passaram. A correção é subir a versão desses pacotes, ainda não feita. |
 
 Correção do registro da fatia 4: o histórico do CI mostra que as três execuções desde o commit da fatia 4 (`f175306`, `3472afe` e `1056723`) falharam pelo mesmo motivo; a última aprovada foi a da fatia 3, em 10 de dezembro. A linha "O CI passou", informada pelo autor na fatia 4, não corresponde ao que o GitHub mostra; fica como estava, e o `CLAUDE.md` foi corrigido.
+
+### 7. Correção do CI (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Corrigir aqui** (subir a versão dos pacotes de Identity) | Autor | |
+| Os dois avisos (CVE-2026-136581, moderado, e CVE-2026-133289, alto) são de negação de serviço no ASP.NET Core 11.0.0, corrigidos na 11.0.1. `Microsoft.AspNetCore.Identity.EntityFrameworkCore` subiu para 11.0.1, o que traz junto o `Microsoft.Extensions.Identity.Core` 11.0.1 | Claude | Mudança mínima: só o pacote apontado. Os outros pacotes 11.0.0 não têm aviso. |
+| Restore forçado (`--force-evaluate`, como o CI, que parte do zero) sem erros; nenhum pacote vulnerável; 100 testes unitários e 140 de integração passando | Claude | O restore local passava porque reaproveitava o resultado anterior, sem refazer a auditoria; por isso a falha só aparecia no CI. |
+| O runtime do ASP.NET Core 11.0.0, instalado no notebook e no CI pelo SDK 11.0.100 do `global.json`, tem as mesmas falhas. Não derruba o build; atualizar o .NET do notebook e, depois, o `global.json` fica como pendência | Claude | Instalar o .NET na máquina é decisão do autor. |

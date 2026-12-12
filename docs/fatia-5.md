@@ -98,7 +98,7 @@ A medição acima usou só material de demonstração. Roteiro para o autor repe
 
 ## Pendente
 
-- Subir a versão dos pacotes de Identity para o CI voltar a passar (falha desde a fatia 4).
+- Enviar a correção dos pacotes de Identity (11.0.1) e conferir o CI; atualizar o runtime do .NET no notebook e o SDK do `global.json`, afetados pelas mesmas falhas.
 - A avaliação do autor acima.
 - Personagens com mais que o nome no contexto (por exemplo, uma linha da história), se o caso b do autor confirmar que o grupo pesa pouco.
 - Levar os nomes das recusadas ao filtro das propostas, se elas voltarem na prática.
