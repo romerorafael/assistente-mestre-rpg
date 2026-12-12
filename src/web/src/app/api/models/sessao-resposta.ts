@@ -7,5 +7,6 @@ export interface SessaoResposta {
   id: string;
   personagensPresentes: Array<string>;
   plano: (string | null);
+  resumo: (string | null);
   versao: number;
 }

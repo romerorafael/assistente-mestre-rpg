@@ -6,7 +6,15 @@ import { SessaoResposta } from '../api/models';
 import { JogadoresDados } from '../campanhas/jogadores-dados';
 import { ErrosDoCampo, errosDaSubmissao } from '../contas/erros-do-formulario';
 import { errosDoServidor } from '../contas/mensagem-de-erro';
-import { LIMITES_DA_SESSAO, SessoesDados, TextoDaSessao, dataPorExtenso, hoje, textoDaSessao } from './sessoes-dados';
+import {
+  LIMITES_DA_SESSAO,
+  SessoesDados,
+  TextoDaSessao,
+  dataPorExtenso,
+  hoje,
+  passadasSemResumo,
+  textoDaSessao,
+} from './sessoes-dados';
 
 /** Personagem com o jogador ao lado, para a lista de presença. */
 interface PersonagemDaMesa {
@@ -35,6 +43,12 @@ const validarSessao = schema<TextoDaSessao>((campo) => {
       @if (sessoes.error() || personagens.error()) {
         <p class="erro" role="alert">Não foi possível carregar as sessões.</p>
       } @else if (sessoes.hasValue() && personagens.hasValue()) {
+        @if (semResumo().length > 0) {
+          <p class="aviso" data-tom="atencao">
+            {{ semResumo().length === 1 ? 'Uma sessão passada está sem resumo' : semResumo().length + ' sessões passadas estão sem resumo' }}:
+            o que foi jogado ainda não chegou à campanha. Encerre com o resumo da noite.
+          </p>
+        }
         <ul class="sessoes">
           @for (sessao of sessoes.value(); track sessao.id) {
             <li class="sessao">
@@ -47,13 +61,29 @@ const validarSessao = schema<TextoDaSessao>((campo) => {
                   </div>
                 </form>
               } @else {
-                <h3>{{ dataPorExtenso(sessao.data) }}</h3>
+                <div class="sessao-cabeca">
+                  <h3>{{ dataPorExtenso(sessao.data) }}</h3>
+                  @if (sessao.resumo) {
+                    <span class="selo">Encerrada</span>
+                  }
+                </div>
                 <p class="presencas">{{ descreverPresenca(sessao) }}</p>
-                @if (sessao.plano) {
+                @if (sessao.resumo) {
+                  <p class="plano-da-sessao">{{ sessao.resumo }}</p>
+                } @else if (sessao.plano) {
                   <p class="plano-da-sessao">{{ sessao.plano }}</p>
                 }
                 <div class="acoes">
-                  <a class="botao" [routerLink]="['/campanhas', campanhaId(), 'sessoes', sessao.id, 'mesa']">Abrir a Mesa</a>
+                  @if (!sessao.resumo) {
+                    <a class="botao" [routerLink]="['/campanhas', campanhaId(), 'sessoes', sessao.id, 'mesa']">Abrir a Mesa</a>
+                  }
+                  <a
+                    class="botao"
+                    [class.secundario]="!sessao.resumo"
+                    [routerLink]="['/campanhas', campanhaId(), 'sessoes', sessao.id, 'encerramento']"
+                  >
+                    {{ sessao.resumo ? 'Ver o resumo' : 'Encerrar' }}
+                  </a>
                   <button type="button" class="secundario" (click)="comecarEdicao(sessao)">Editar</button>
                   <button type="button" class="secundario" (click)="excluir(sessao)">Excluir</button>
                 </div>
@@ -126,6 +156,8 @@ export class Sessoes {
     params: () => ({ campanhaId: this.campanhaId() }),
     loader: ({ params }) => this.carregarPersonagens(params.campanhaId),
   });
+
+  protected readonly semResumo = computed(() => passadasSemResumo(this.sessoes.hasValue() ? this.sessoes.value() : []));
 
   private readonly nomes = computed(
     () => new Map((this.personagens.hasValue() ? this.personagens.value() : []).map((p) => [p.id, p.nome])),

@@ -4,7 +4,9 @@ import {
   apiCampanhasCampanhaIdSessoesGet,
   apiCampanhasCampanhaIdSessoesPost,
   apiCampanhasCampanhaIdSessoesSessaoIdDelete,
+  apiCampanhasCampanhaIdSessoesSessaoIdGet,
   apiCampanhasCampanhaIdSessoesSessaoIdPut,
+  apiCampanhasCampanhaIdSessoesSessaoIdResumoPut,
   apiCsrfGet,
 } from '../api/functions';
 import { SessaoResposta } from '../api/models';
@@ -15,8 +17,16 @@ export interface TextoDaSessao {
   plano: string;
 }
 
-/** Mesmo limite da API (Sessao). */
-export const LIMITES_DA_SESSAO = { plano: 1_500 } as const;
+/** Mesmos limites da API (Sessao). */
+export const LIMITES_DA_SESSAO = { plano: 1_500, resumo: 4_000 } as const;
+
+/**
+ * Sessões de antes de hoje ainda sem resumo (decisão 2 da fatia 7): o que foi jogado nelas
+ * não chegou à campanha. As datas em AAAA-MM-DD se comparam como texto.
+ */
+export function passadasSemResumo(sessoes: SessaoResposta[], dataDeHoje = hoje()): SessaoResposta[] {
+  return sessoes.filter((s) => s.data < dataDeHoje && !s.resumo);
+}
 
 export function textoDaSessao(sessao: SessaoResposta): TextoDaSessao {
   return { data: sessao.data, plano: sessao.plano ?? '' };
@@ -45,6 +55,20 @@ export class SessoesDados {
 
   listar(campanhaId: string): Promise<SessaoResposta[]> {
     return this.api.invoke(apiCampanhasCampanhaIdSessoesGet, { campanhaId });
+  }
+
+  obter(campanhaId: string, sessaoId: string): Promise<SessaoResposta> {
+    return this.api.invoke(apiCampanhasCampanhaIdSessoesSessaoIdGet, { campanhaId, sessaoId });
+  }
+
+  /** Grava o resumo e encerra a sessão; texto vazio reabre. */
+  async resumir(campanhaId: string, sessaoId: string, resumo: string, versao: number): Promise<SessaoResposta> {
+    await this.api.invoke(apiCsrfGet);
+    return this.api.invoke(apiCampanhasCampanhaIdSessoesSessaoIdResumoPut, {
+      campanhaId,
+      sessaoId,
+      body: { resumo: resumo.trim() || null, versao },
+    });
   }
 
   async criar(campanhaId: string, texto: TextoDaSessao, presentes: string[]): Promise<SessaoResposta> {

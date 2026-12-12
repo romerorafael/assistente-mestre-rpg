@@ -25,10 +25,24 @@ public sealed class AlteracaoDaSessao : DadosDaSessao
     public uint Versao { get; set; }
 }
 
+/// <summary>
+/// Rota própria para o resumo: o formulário da sessão não o envia, e salvar data e presenças
+/// não pode apagar o encerramento.
+/// </summary>
+public sealed class ResumoDaSessao
+{
+    [MaxLength(Sessao.TamanhoMaximoResumo, ErrorMessage = "Texto longo demais.")]
+    public string? Resumo { get; set; }
+
+    public uint Versao { get; set; }
+}
+
+/// <summary>Com resumo, a sessão está encerrada (decisão 2 da fatia 7).</summary>
 public sealed record SessaoResposta(
     Guid Id,
     DateOnly Data,
     string? Plano,
+    string? Resumo,
     Guid[] PersonagensPresentes,
     uint Versao,
     DateTimeOffset AtualizadaEm);
@@ -48,10 +62,14 @@ public static class SessoesEndpoints
 
         sessoes.MapGet("/", ListarAsync)
             .WithSummary("Sessões da campanha, da mais recente para a mais antiga.");
+        sessoes.MapGet("/{sessaoId:guid}", ObterAsync)
+            .WithSummary("Uma sessão da campanha.");
         sessoes.MapPost("/", CriarAsync)
             .WithSummary("Cria uma sessão com data, plano e personagens presentes.");
         sessoes.MapPut("/{sessaoId:guid}", AlterarAsync)
             .WithSummary("Altera a sessão. Responde 409 se outra aba salvou antes.");
+        sessoes.MapPut("/{sessaoId:guid}/resumo", ResumirAsync)
+            .WithSummary("Grava o resumo e encerra a sessão; sem texto, reabre. Responde 409 se outra aba salvou antes.");
         sessoes.MapDelete("/{sessaoId:guid}", ExcluirAsync)
             .WithSummary("Exclui a sessão.");
 
@@ -77,6 +95,28 @@ public static class SessoesEndpoints
                 .ToListAsync(cancelamento))
             .ToLookup(p => p.SessaoId, p => p.PersonagemId);
         return TypedResults.Ok(sessoes.Select(s => Resposta(s, presencas[s.Id])).ToArray());
+    }
+
+    private static async Task<Results<Ok<SessaoResposta>, NotFound>> ObterAsync(
+        Guid campanhaId, Guid sessaoId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancelamento)
+    {
+        if (!await JogadoresEndpoints.CampanhaDoMestreAsync(db, principal, campanhaId, cancelamento))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var sessao = await db.Sessoes.AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == sessaoId && s.CampanhaId == campanhaId, cancelamento);
+        if (sessao is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var presentes = await db.PresencasNasSessoes.AsNoTracking()
+            .Where(p => p.SessaoId == sessaoId)
+            .Select(p => p.PersonagemId)
+            .ToListAsync(cancelamento);
+        return TypedResults.Ok(Resposta(sessao, presentes));
     }
 
     private static async Task<Results<Created<SessaoResposta>, NotFound, ValidationProblem, ProblemHttpResult>> CriarAsync(
@@ -172,6 +212,47 @@ public static class SessoesEndpoints
         return TypedResults.Ok(Resposta(sessao, presentes));
     }
 
+    private static async Task<Results<Ok<SessaoResposta>, NotFound, ProblemHttpResult>> ResumirAsync(
+        Guid campanhaId,
+        Guid sessaoId,
+        ResumoDaSessao dados,
+        ClaimsPrincipal principal,
+        AppDbContext db,
+        TimeProvider relogio,
+        CancellationToken cancelamento)
+    {
+        if (!await JogadoresEndpoints.CampanhaDoMestreAsync(db, principal, campanhaId, cancelamento))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var sessao = await db.Sessoes
+            .SingleOrDefaultAsync(s => s.Id == sessaoId && s.CampanhaId == campanhaId, cancelamento);
+        if (sessao is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        db.Entry(sessao).Property(s => s.Versao).OriginalValue = dados.Versao;
+        sessao.DefinirResumo(dados.Resumo, relogio.GetUtcNow());
+        try
+        {
+            await db.SaveChangesAsync(cancelamento);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "A sessão foi alterada em outra aba ou janela. Copie o seu texto, recarregue a página e aplique de novo.");
+        }
+
+        var presentes = await db.PresencasNasSessoes.AsNoTracking()
+            .Where(p => p.SessaoId == sessaoId)
+            .Select(p => p.PersonagemId)
+            .ToListAsync(cancelamento);
+        return TypedResults.Ok(Resposta(sessao, presentes));
+    }
+
     private static async Task<Results<NoContent, NotFound>> ExcluirAsync(
         Guid campanhaId, Guid sessaoId, ClaimsPrincipal principal, AppDbContext db, CancellationToken cancelamento)
     {
@@ -212,5 +293,5 @@ public static class SessoesEndpoints
             });
 
     private static SessaoResposta Resposta(Sessao s, IEnumerable<Guid> presentes) =>
-        new(s.Id, s.Data, s.Plano, presentes.ToArray(), s.Versao, s.AtualizadaEm);
+        new(s.Id, s.Data, s.Plano, s.Resumo, presentes.ToArray(), s.Versao, s.AtualizadaEm);
 }

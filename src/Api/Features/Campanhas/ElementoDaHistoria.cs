@@ -30,12 +30,22 @@ public sealed class ElementoDaHistoria
     public const int TamanhoMaximoNome = 200;
     public const int TamanhoMaximoDescricao = 5_000;
 
+    /// <summary>Menor que a do personagem (50 mil): a lista traz até 200 elementos (decisão 7 da fatia 7).</summary>
+    public const int TamanhoMaximoFicha = 10_000;
+
     public Guid Id { get; private set; }
     public Guid CampanhaId { get; private set; }
     public TipoDeElemento Tipo { get; private set; }
     public string Nome { get; private set; }
     public string? Descricao { get; private set; }
     public SituacaoDoElemento Situacao { get; private set; }
+
+    /// <summary>
+    /// Atributos do PNJ ou da criatura em texto livre, porque cada RPG tem os seus. Só o mestre
+    /// escreve: a IA não lê nem altera a ficha (decisão 8 da fatia 7).
+    /// </summary>
+    public string? Ficha { get; private set; }
+
     public DateTimeOffset CriadoEm { get; private set; }
     public DateTimeOffset AtualizadoEm { get; private set; }
 
@@ -57,6 +67,16 @@ public sealed class ElementoDaHistoria
         };
         elemento.Alterar(dados, agora);
         return elemento;
+    }
+
+    /// <summary>Só PNJ e criatura têm ficha (decisão 7 da fatia 7).</summary>
+    public static bool TipoTemFicha(TipoDeElemento tipo) => tipo is TipoDeElemento.Pnj or TipoDeElemento.Criatura;
+
+    /// <param name="ficha">O tipo já foi conferido com <see cref="TipoTemFicha"/>.</param>
+    public void DefinirFicha(string? ficha, DateTimeOffset agora)
+    {
+        Ficha = string.IsNullOrWhiteSpace(ficha) ? null : ficha.Trim();
+        AtualizadoEm = agora;
     }
 
     public void Alterar(DadosDoElemento dados, DateTimeOffset agora)

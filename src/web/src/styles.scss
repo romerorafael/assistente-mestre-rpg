@@ -962,7 +962,8 @@ textarea.ficha {
   border-radius: var(--raio-controle);
 }
 
-.elemento-cabeca {
+.elemento-cabeca,
+.sessao-cabeca {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1209,4 +1210,22 @@ button.perigo {
   display: grid;
   gap: 0.5rem;
   margin-left: 1rem;
+}
+
+// Encerramento (fatia 7): os pedidos da Mesa como lembrete.
+.lembretes-da-mesa {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  p {
+    margin: 0;
+  }
+}
+
+.ficha-do-elemento {
+  display: grid;
+  gap: 0.75rem;
 }

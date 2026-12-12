@@ -3,6 +3,7 @@
 
 export type { AlertaDeEdicao } from './models/alerta-de-edicao';
 export type { AlteracaoDaCampanha } from './models/alteracao-da-campanha';
+export type { AlteracaoDaFicha } from './models/alteracao-da-ficha';
 export type { AlteracaoDaSessao } from './models/alteracao-da-sessao';
 export type { AlteracaoDoElemento } from './models/alteracao-do-elemento';
 export type { AlteracaoDoPersonagem } from './models/alteracao-do-personagem';
@@ -21,6 +22,7 @@ export type { DadosDoPersonagem } from './models/dados-do-personagem';
 export type { ElementoResposta } from './models/elemento-resposta';
 export type { EnvioDeLivro } from './models/envio-de-livro';
 export type { ExclusaoDaContaRequisicao } from './models/exclusao-da-conta-requisicao';
+export type { FichaDoElemento } from './models/ficha-do-elemento';
 export type { FonteGuardada } from './models/fonte-guardada';
 export type { HttpValidationProblemDetails } from './models/http-validation-problem-details';
 export type { IFormFile } from './models/i-form-file';
@@ -50,6 +52,7 @@ export type { PropostaResposta } from './models/proposta-resposta';
 export type { PropostasGeradas } from './models/propostas-geradas';
 export type { RegraDaCasaResposta } from './models/regra-da-casa-resposta';
 export type { RegrasDaCasaResposta } from './models/regras-da-casa-resposta';
+export type { ResumoDaSessao } from './models/resumo-da-sessao';
 export type { SessaoNaMesa } from './models/sessao-na-mesa';
 export type { SessaoResposta } from './models/sessao-resposta';
 export type { SituacaoDaMensagem } from './models/situacao-da-mensagem';

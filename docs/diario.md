@@ -678,3 +678,63 @@ Registro honesto (erros do Claude):
 | [fatia-6.md](fatia-6.md) com o entregue, os testes, a medição dos casos c e d, os riscos e o roteiro de avaliação do autor | Claude | A medição usou só material fictício; a avaliação que vale é a do autor, com a campanha dele. |
 | Nenhum ajuste na instrução da Mesa | Claude | No caso c, o plano pesou pouco, mas uma amostra só não justifica mudar o texto. Fica como pendente, a confirmar na avaliação do autor. |
 | Situação no CLAUDE.md: fatia 6 concluída e commitada; depois, a fatia 7 | Claude | |
+
+---
+
+## Para decidir no plano da fatia 7
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Há espaço para salvar a história contada e as fichas de monstros e NPCs?** | Autor | |
+| A história tem espaço (história troncal, anotações, elementos planejados ou ocorridos e sessões); o resumo de cada sessão chega na fatia 7. Personagens têm ficha em texto (até 50 mil caracteres), mas PNJs e criaturas só têm nome e descrição (até 5 mil) | Claude | Na descrição, atributos e narrativa se misturam, e uma proposta da IA pode reescrever os números junto com o texto. |
+| Proposta: campo opcional `Ficha`, em texto livre, nos elementos do tipo `Pnj` e `Criatura` | Claude | Texto livre, não formulário, porque cada RPG tem atributos diferentes e o código não pode ser de um sistema. |
+| **Registrar para decidir no plano da fatia 7** | Autor | O encerramento é onde a ficha de um PNJ muda ("ferido", "virou aliado"). |
+
+A decidir na fatia 7: tamanho máximo da ficha, se as propostas da IA podem alterá-la (e como mostrar a diferença ao mestre) e se ela entra no contexto da Preparação e da Mesa, que já têm orçamento de tokens medido.
+
+---
+
+## Fatia 7: encerramento (12 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Começar o plano da fatia 7** | Autor | A avaliação da fatia 6 com a campanha real continua pendente; o autor preferiu seguir. |
+| Plano em três etapas: resumo da sessão e ficha de PNJ e criatura (sem IA); propostas do encerramento, a partir do resumo, com aprovação; resumo no contexto, avaliação, medição e documentação | Claude | O resumo vem primeiro porque é a fonte das propostas. A ficha entra na etapa 1, sem IA, porque é cadastro. |
+| Conflito com a ADR 0015 apontado: ela manda todo elemento novo nascer planejado e proíbe a IA de alterar elementos existentes; o encerramento precisa marcar o que ocorreu e acrescentar o que mudou num elemento. Proposta: ADR 0017, sem apagar nada e sem reescrever texto | Claude | O que foi jogado é fato (regra 7), e a ADR 0015 foi escrita para a preparação, onde nada é fato (regra 8). |
+| Nove decisões propostas, com recomendação do Claude | Claude | O risco maior é a IA ligar uma mudança ao elemento errado; por isso ela aponta o elemento por número da lista, conferido na API. |
+| **Seguir as nove** | Autor | As nove estão resumidas abaixo. |
+| 1. Resumo só do mestre, em texto livre, até 4.000 caracteres | Claude | O resumo é a fonte do que foi jogado; detalhar uma opção na Mesa não quer dizer que ela foi jogada. |
+| 2. "Encerrada" é "tem resumo", sem coluna própria; a campanha avisa quando há sessões passadas sem resumo | Claude | Uma coluna a mais poderia discordar do resumo. O aviso ataca o risco 6 do discovery. |
+| 3. A tela de encerramento mostra, só para leitura, os títulos das opções detalhadas na Mesa | Claude | Ajuda a lembrar o que aconteceu, com dados que já existem. |
+| 4. Propostas novas, só no encerramento: elemento que nasce ocorrido, marcar como ocorrido, acrescentar ao fim da descrição de um elemento, além do acréscimo à história troncal | Claude | O não jogado continua planejado; nada é apagado nem reescrito. |
+| 5. A IA aponta o elemento pelo número da lista ([E1]…), conferido na API | Claude | O modelo de 4B estraga UUIDs e erra a grafia dos nomes. |
+| 6. Uma chamada em JSON pelo `format` do Ollama, a partir do resumo, do plano, dos presentes e dos elementos; até 8 propostas por pedido; mesma tabela `propostas`, com a sessão de origem e o elemento afetado | Claude | Uma sessão costuma mexer em mais coisas que uma conversa de preparação. |
+| 7. Ficha opcional, em texto livre, só em `Pnj` e `Criatura`, até 10.000 caracteres; a lista de elementos diz só se há ficha, e a ficha vem ao abrir o elemento | Claude | A lista traz até 200 elementos de uma vez; fichas de 50 mil caracteres a deixariam pesada. |
+| 8. Na fatia 7, a IA não lê nem altera a ficha; mudanças narrativas vão para a descrição | Claude | Evita uma tela de diferenças e não pesa no contexto. Rever na fatia 8. |
+| 9. Só o resumo da última sessão encerrada entra no contexto: 600 caracteres na Mesa e 1.200 na Preparação, a medir | Claude | A Preparação já chega a 60% do contexto no pior caso. |
+| ADR 0017 escrita: propostas do encerramento, que complementa a ADR 0015 sem mudá-la para a preparação | Claude | Decisões 4 a 6 e 8. |
+| A etapa 1 junta o resumo, o aviso, a cola da Mesa e a ficha; as propostas ficam na etapa 2 | Claude | Tudo da etapa 1 é sem IA. |
+
+### 2. Etapa 1: resumo da sessão e ficha de PNJ e criatura (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Colunas `sessoes.resumo` (até 4.000) e `elementos_da_historia.ficha` (até 10.000), na migration `Encerramento` | Claude | Decisões 1, 2 e 7. Sem coluna de situação: a sessão com resumo está encerrada. |
+| Rotas próprias: `GET` e `PUT .../sessoes/{id}/resumo` (com `GET .../sessoes/{id}`), e `GET` e `PUT .../elementos/{id}/ficha`, todas com a versão (`xmin`) e o 409 | Claude | O formulário da sessão e o do elemento não enviam resumo nem ficha; com rota própria, salvar data ou descrição não apaga o encerramento nem a ficha. Texto vazio reabre a sessão ou apaga a ficha. |
+| A lista de elementos traz só `temFicha`, numa projeção que nem lê a ficha do banco | Claude | Decisão 7: até 200 elementos de uma vez. Preparação e Mesa já usavam projeções sem a ficha (decisão 8). |
+| Mudar para um tipo sem ficha, com a ficha preenchida, dá 400 em vez de apagar a ficha | Claude | Perder a ficha em silêncio seria pior que pedir ao mestre para apagá-la antes. |
+| 20 testes de integração (resumo 7, ficha 13). Teste de mutação: sem o filtro por campanha no resumo e sem a trava da troca de tipo, um teste falhou em cada caso | Claude | |
+| Página "Encerrar a sessão" (`/campanhas/:id/sessoes/:sessaoId/encerramento`): quem esteve e quem faltou, o plano e os pedidos da Mesa com os títulos das opções detalhadas, recolhidos, e o resumo | Claude | Decisão 3. A Mesa aparece como lembrete, não como fato. A etapa 2 põe as propostas nesta página. |
+| Na campanha: selo "Encerrada" e o resumo no lugar do plano; "Encerrar" ou "Ver o resumo"; "Abrir a Mesa" só nas sessões abertas; aviso de sessões passadas sem resumo | Claude | Decisão 2 e risco 6 do discovery. |
+| Nos PNJs e criaturas, o botão "Criar ficha" ou "Ficha" abre um campo no próprio cartão; salvar recarrega a lista, porque a versão do elemento muda junto | Claude | Sem recarregar, editar o elemento logo depois daria 409. |
+| 15 testes do Angular, `ng build` sem erros. Totais: 114 unitários e 195 de integração no .NET, 197 no Angular | Claude | |
+| Navegador, na conta descartável da fatia 5: aviso com uma sessão passada sem resumo, encerramento com resumo fictício e conferido depois de recarregar, ficha criada, troca para "Local" recusada com a mensagem, edição sem 409 depois da ficha, `<b>` como texto, celular sem rolagem lateral, nenhum erro no console além do 400 esperado | Claude | |
+
+Registro honesto (erros do Claude):
+
+- Pus os testes novos das sessões fora do `describe` principal e quebrei dois textos de teste com `\n` ao gerar o arquivo por script; o compilador apontou os dois, e corrigi antes de rodar.
+- A primeira tentativa de teste de mutação usou `if (false)`, que não compila por código inalcançável; troquei por uma condição que nunca vale.
+
+Dados descartáveis criados: na campanha "Avaliação dos casos a e b" da conta `propostas-teste@exemplo.com`, a sessão de 05/12/2026 ("Sessão passada de teste."), o resumo fictício da sessão de 19/12/2026 e uma ficha fictícia no PNJ "Padre Anselmo".

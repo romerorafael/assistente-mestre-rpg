@@ -5,7 +5,7 @@ import { ElementosDados } from '../elementos-dados';
 import { Elementos } from './elementos';
 
 describe('Elementos', () => {
-  let dados: Record<'listar' | 'criar' | 'alterar' | 'excluir', ReturnType<typeof vi.fn>>;
+  let dados: Record<'listar' | 'criar' | 'alterar' | 'excluir' | 'obterFicha' | 'gravarFicha', ReturnType<typeof vi.fn>>;
 
   function elemento(mudancas: Partial<ElementoResposta>): ElementoResposta {
     return {
@@ -14,6 +14,7 @@ describe('Elementos', () => {
       nome: 'Zelador',
       descricao: null,
       situacao: 'Planejado',
+      temFicha: false,
       versao: 7,
       atualizadoEm: '2026-12-11T12:00:00Z',
       ...mudancas,
@@ -29,6 +30,8 @@ describe('Elementos', () => {
       criar: vi.fn().mockResolvedValue(elemento({ id: 'e9' })),
       alterar: vi.fn().mockResolvedValue(elemento({})),
       excluir: vi.fn().mockResolvedValue(undefined),
+      obterFicha: vi.fn().mockResolvedValue({ ficha: null, versao: 7 }),
+      gravarFicha: vi.fn().mockResolvedValue(elemento({ temFicha: true, versao: 8 })),
     };
     TestBed.configureTestingModule({
       imports: [Elementos],
@@ -195,5 +198,68 @@ describe('Elementos', () => {
     const alerta = tela.querySelector('[role="alert"]')!;
     expect(alerta.textContent).toContain('Limite de 200');
     expect(alerta.nextElementSibling).toBe(formularioNovo(tela));
+  });
+
+  describe('ficha', () => {
+    it('só PNJ e criatura oferecem a ficha, e o rótulo diz se ela existe', async () => {
+      const lobo = elemento({ id: 'e3', tipo: 'Criatura', nome: 'Lobo', temFicha: true });
+      const tela = (await renderizar([ZELADOR, lobo, TORRE])).nativeElement as HTMLElement;
+
+      const cartoes = [...tela.querySelectorAll<HTMLElement>('.elemento')];
+      expect(botao(cartoes[0], 'Criar ficha')).toBeTruthy();
+      expect(botao(cartoes[1], 'Ficha')).toBeTruthy();
+      expect(botao(cartoes[2], 'Ficha') ?? botao(cartoes[2], 'Criar ficha')).toBeUndefined();
+    });
+
+    it('abre com o texto da API e grava com a versão lida junto com a ficha', async () => {
+      const fixture = await renderizar([elemento({ temFicha: true })]);
+      const tela = fixture.nativeElement as HTMLElement;
+      dados.obterFicha.mockResolvedValue({ ficha: 'Força 3\n<b>Vigor</b> 2', versao: 9 });
+
+      botao(tela, 'Ficha').click();
+      await fixture.whenStable();
+      const campo = tela.querySelector<HTMLTextAreaElement>('.ficha-do-elemento textarea')!;
+      expect(dados.obterFicha).toHaveBeenCalledWith('c1', 'e1');
+      expect(campo.value).toBe('Força 3\n<b>Vigor</b> 2');
+
+      digitar(campo, 'Força 2 (ferido)');
+      enviar(tela.querySelector<HTMLFormElement>('.ficha-do-elemento')!);
+      await fixture.whenStable();
+
+      expect(dados.gravarFicha).toHaveBeenCalledWith('c1', 'e1', 'Força 2 (ferido)', 9);
+      expect(tela.querySelector('.ficha-do-elemento')).toBeNull();
+      expect(dados.listar).toHaveBeenCalledTimes(2);
+    });
+
+    it('ficha longa demais não vai para a API', async () => {
+      const fixture = await renderizar([ZELADOR]);
+      const tela = fixture.nativeElement as HTMLElement;
+
+      botao(tela, 'Criar ficha').click();
+      await fixture.whenStable();
+      digitar(tela.querySelector<HTMLTextAreaElement>('.ficha-do-elemento textarea')!, 'a'.repeat(10_001));
+      enviar(tela.querySelector<HTMLFormElement>('.ficha-do-elemento')!);
+      await fixture.whenStable();
+
+      expect(dados.gravarFicha).not.toHaveBeenCalled();
+      expect(tela.textContent).toContain('Ficha longa demais.');
+    });
+
+    it('no 409, mantém o texto digitado e mostra o erro', async () => {
+      const fixture = await renderizar([ZELADOR]);
+      const tela = fixture.nativeElement as HTMLElement;
+      dados.gravarFicha.mockRejectedValue(
+        new HttpErrorResponse({ status: 409, error: { title: 'O elemento foi alterado em outra aba ou janela.' } }),
+      );
+
+      botao(tela, 'Criar ficha').click();
+      await fixture.whenStable();
+      digitar(tela.querySelector<HTMLTextAreaElement>('.ficha-do-elemento textarea')!, 'Força 3');
+      enviar(tela.querySelector<HTMLFormElement>('.ficha-do-elemento')!);
+      await fixture.whenStable();
+
+      expect(tela.querySelector<HTMLTextAreaElement>('.ficha-do-elemento textarea')!.value).toBe('Força 3');
+      expect(tela.querySelector('[role="alert"]')!.textContent).toContain('outra aba');
+    });
   });
 });

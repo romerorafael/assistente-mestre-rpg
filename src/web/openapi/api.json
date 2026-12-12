@@ -1307,6 +1307,16 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found"
           }
@@ -1340,6 +1350,110 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/elementos/{elementoId}/ficha": {
+      "get": {
+        "tags": [
+          "Elementos da história"
+        ],
+        "summary": "Ficha do PNJ ou da criatura.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "elementoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDoElemento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Elementos da história"
+        ],
+        "summary": "Grava a ficha do PNJ ou da criatura; sem texto, apaga. Responde 409 se outra aba salvou antes.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "elementoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlteracaoDaFicha"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElementoResposta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           },
           "404": {
             "description": "Not Found"
@@ -1838,6 +1952,47 @@
       }
     },
     "/api/campanhas/{campanhaId}/sessoes/{sessaoId}": {
+      "get": {
+        "tags": [
+          "Sessões"
+        ],
+        "summary": "Uma sessão da campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
       "put": {
         "tags": [
           "Sessões"
@@ -1927,6 +2082,59 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}/resumo": {
+      "put": {
+        "tags": [
+          "Sessões"
+        ],
+        "summary": "Grava o resumo e encerra a sessão; sem texto, reabre. Responde 409 se outra aba salvou antes.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumoDaSessao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
           },
           "404": {
             "description": "Not Found"
@@ -2208,6 +2416,22 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AlteracaoDaFicha": {
+        "type": "object",
+        "properties": {
+          "ficha": {
+            "maxLength": 10000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -2686,6 +2910,7 @@
           "nome",
           "descricao",
           "situacao",
+          "temFicha",
           "versao",
           "atualizadoEm"
         ],
@@ -2709,6 +2934,9 @@
           },
           "situacao": {
             "$ref": "#/components/schemas/SituacaoDoElemento"
+          },
+          "temFicha": {
+            "type": "boolean"
           },
           "versao": {
             "type": "integer",
@@ -2772,6 +3000,25 @@
           "senha": {
             "maxLength": 256,
             "type": "string"
+          }
+        }
+      },
+      "FichaDoElemento": {
+        "required": [
+          "ficha",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "ficha": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -3567,6 +3814,22 @@
           }
         }
       },
+      "ResumoDaSessao": {
+        "type": "object",
+        "properties": {
+          "resumo": {
+            "maxLength": 4000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
       "SessaoNaMesa": {
         "required": [
           "id",
@@ -3610,6 +3873,7 @@
           "id",
           "data",
           "plano",
+          "resumo",
           "personagensPresentes",
           "versao",
           "atualizadaEm"
@@ -3625,6 +3889,12 @@
             "format": "date"
           },
           "plano": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resumo": {
             "type": [
               "null",
               "string"

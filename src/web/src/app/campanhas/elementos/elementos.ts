@@ -11,7 +11,14 @@ import {
   TIPOS_DE_ELEMENTO,
   TextoDoElemento,
   textoDoElemento,
+  tipoTemFicha,
 } from '../elementos-dados';
+
+/** Ficha aberta num elemento: o texto vem da API ao abrir. */
+interface FichaAberta {
+  elementoId: string;
+  versao: number;
+}
 
 const VAZIO: TextoDoElemento = { tipo: 'Pnj', nome: '', descricao: '', situacao: 'Planejado' };
 
@@ -62,10 +69,29 @@ const validarElemento = schema<TextoDoElemento>((campo) => {
                   @if (elemento.descricao) {
                     <p class="descricao-do-elemento">{{ elemento.descricao }}</p>
                   }
-                  <div class="acoes">
-                    <button type="button" class="secundario" (click)="comecarEdicao(elemento)">Editar</button>
-                    <button type="button" class="secundario" (click)="excluir(elemento)">Excluir</button>
-                  </div>
+                  @if (fichaAberta()?.elementoId === elemento.id) {
+                    <form class="ficha-do-elemento" [formRoot]="formularioDaFicha">
+                      <label>
+                        <span>Ficha <span class="opcional">(atributos, do jeito do seu sistema; a IA não lê)</span></span>
+                        <textarea rows="8" [formField]="formularioDaFicha.ficha"></textarea>
+                        <app-erros-do-campo [campo]="formularioDaFicha.ficha" />
+                      </label>
+                      <div class="acoes">
+                        <button type="submit" [disabled]="formularioDaFicha().submitting()">Salvar ficha</button>
+                        <button type="button" class="secundario" (click)="fichaAberta.set(null)">Fechar</button>
+                      </div>
+                    </form>
+                  } @else {
+                    <div class="acoes">
+                      <button type="button" class="secundario" (click)="comecarEdicao(elemento)">Editar</button>
+                      @if (temFicha(elemento.tipo)) {
+                        <button type="button" class="secundario" (click)="abrirFicha(elemento)">
+                          {{ elemento.temFicha ? 'Ficha' : 'Criar ficha' }}
+                        </button>
+                      }
+                      <button type="button" class="secundario" (click)="excluir(elemento)">Excluir</button>
+                    </div>
+                  }
                 }
               </li>
             }
@@ -129,6 +155,7 @@ export class Elementos {
   readonly atualizacao = input(0);
 
   protected readonly tipos = TIPOS_DE_ELEMENTO;
+  protected readonly temFicha = tipoTemFicha;
   protected readonly situacoes = SITUACOES_DO_ELEMENTO;
 
   protected readonly elementos = resource({
@@ -196,8 +223,52 @@ export class Elementos {
     },
   });
 
+  protected readonly fichaAberta = signal<FichaAberta | null>(null);
+  private readonly ficha = signal({ ficha: '' });
+
+  protected readonly formularioDaFicha = form(
+    this.ficha,
+    (campo) => maxLength(campo.ficha, LIMITES_DO_ELEMENTO.ficha, { message: 'Ficha longa demais.' }),
+    {
+      submission: {
+        action: async (formulario) => {
+          this.erro.set(null);
+          const aberta = this.fichaAberta();
+          if (!aberta) {
+            return undefined;
+          }
+          try {
+            await this.dados.gravarFicha(this.campanhaId(), aberta.elementoId, formulario().value().ficha, aberta.versao);
+            this.fichaAberta.set(null);
+            // A versão do elemento mudou junto com a ficha: a lista precisa da nova para editar.
+            this.elementos.reload();
+            return undefined;
+          } catch (falha) {
+            const { erros, geral } = errosDaSubmissao(falha, { ficha: formulario.ficha });
+            this.erro.set(geral);
+            return erros;
+          }
+        },
+      },
+    },
+  );
+
+  protected async abrirFicha(elemento: ElementoResposta): Promise<void> {
+    this.erro.set(null);
+    this.editando.set(null);
+    try {
+      const { ficha, versao } = await this.dados.obterFicha(this.campanhaId(), elemento.id);
+      this.ficha.set({ ficha: ficha ?? '' });
+      this.formularioDaFicha().reset();
+      this.fichaAberta.set({ elementoId: elemento.id, versao });
+    } catch (falha) {
+      this.erro.set(errosDoServidor(falha).geral ?? 'Não foi possível abrir a ficha.');
+    }
+  }
+
   protected comecarEdicao(elemento: ElementoResposta): void {
     this.erro.set(null);
+    this.fichaAberta.set(null);
     this.edicao.set(textoDoElemento(elemento));
     this.versaoEmEdicao = elemento.versao;
     this.formularioDeEdicao().reset();

@@ -165,6 +165,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             elemento.HasOne<Campanha>().WithMany().HasForeignKey(e => e.CampanhaId).OnDelete(DeleteBehavior.Cascade);
             elemento.Property(e => e.Nome).HasMaxLength(ElementoDaHistoria.TamanhoMaximoNome);
             elemento.Property(e => e.Descricao).HasMaxLength(ElementoDaHistoria.TamanhoMaximoDescricao);
+            elemento.Property(e => e.Ficha).HasMaxLength(ElementoDaHistoria.TamanhoMaximoFicha);
             // Texto, como a situação do livro: legível no banco e imune a reordenar o enum.
             elemento.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(20);
             elemento.Property(e => e.Situacao).HasConversion<string>().HasMaxLength(20);
@@ -178,6 +179,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             sessao.HasKey(s => s.Id);
             sessao.HasOne<Campanha>().WithMany().HasForeignKey(s => s.CampanhaId).OnDelete(DeleteBehavior.Cascade);
             sessao.Property(s => s.Plano).HasMaxLength(Sessao.TamanhoMaximoPlano);
+            sessao.Property(s => s.Resumo).HasMaxLength(Sessao.TamanhoMaximoResumo);
             sessao.Property(s => s.Versao).IsRowVersion();
             sessao.HasIndex(s => new { s.CampanhaId, s.Data });
         });

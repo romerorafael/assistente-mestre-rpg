@@ -48,6 +48,11 @@ export const routes: Routes = [
         loadComponent: () => import('./mesa/mesa').then((m) => m.Mesa),
       },
       {
+        path: 'campanhas/:campanhaId/sessoes/:sessaoId/encerramento',
+        title: 'Encerramento · Assistente do Mestre',
+        loadComponent: () => import('./encerramento/encerramento').then((m) => m.Encerramento),
+      },
+      {
         path: 'conta',
         title: 'Conta · Assistente do Mestre',
         loadComponent: () => import('./contas/conta/conta').then((m) => m.Conta),

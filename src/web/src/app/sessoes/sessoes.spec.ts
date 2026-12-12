@@ -15,6 +15,7 @@ describe('Sessoes', () => {
       id: 's1',
       data: '2026-12-20',
       plano: null,
+      resumo: null,
       personagensPresentes: [],
       versao: 3,
       atualizadaEm: '2026-12-12T12:00:00Z',
@@ -214,6 +215,41 @@ describe('Sessoes', () => {
     expect(dados.excluir).toHaveBeenCalledWith('c1', 's1');
     confirmar.mockRestore();
   });
+  describe('encerramento', () => {
+    it('sessão sem resumo leva ao encerramento; encerrada mostra o resumo e não abre mais a Mesa', async () => {
+      const encerrada = sessao({ id: 's2', data: '2026-12-06', plano: 'Plano antigo', resumo: 'O guarda virou aliado.' });
+      const tela = (await renderizar([IGREJA, encerrada])).nativeElement as HTMLElement;
+
+      const [aberta, fechada] = [...tela.querySelectorAll<HTMLElement>('.sessao')];
+      const links = (el: HTMLElement) => [...el.querySelectorAll('a')].map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+      expect(links(aberta)).toEqual([
+        ['Abrir a Mesa', '/campanhas/c1/sessoes/s1/mesa'],
+        ['Encerrar', '/campanhas/c1/sessoes/s1/encerramento'],
+      ]);
+      expect(links(fechada)).toEqual([['Ver o resumo', '/campanhas/c1/sessoes/s2/encerramento']]);
+      expect(fechada.querySelector('.selo')!.textContent!.trim()).toBe('Encerrada');
+      expect(fechada.querySelector('.plano-da-sessao')!.textContent).toBe('O guarda virou aliado.');
+      expect(aberta.querySelector('.selo')).toBeNull();
+    });
+
+    it('avisa as sessões passadas sem resumo, sem contar as de hoje em diante', async () => {
+      const ontem = sessao({ id: 's2', data: '2000-01-01' });
+      const antiga = sessao({ id: 's3', data: '2000-01-02' });
+      const resumida = sessao({ id: 's4', data: '2000-01-03', resumo: 'Feito.' });
+      const deHoje = sessao({ id: 's5', data: hoje() });
+
+      const tela = (await renderizar([deHoje, resumida, antiga, ontem])).nativeElement as HTMLElement;
+
+      expect(tela.querySelector('.aviso')!.textContent).toContain('2 sessões passadas estão sem resumo');
+    });
+
+    it('sem sessões passadas abertas, não há aviso', async () => {
+      const tela = (await renderizar([IGREJA, sessao({ id: 's2', data: '2000-01-01', resumo: 'Feito.' })])).nativeElement as HTMLElement;
+
+      expect(tela.querySelector('.aviso')).toBeNull();
+    });
+  });
+
 });
 
 describe('datas da sessão', () => {
@@ -227,4 +263,5 @@ describe('datas da sessão', () => {
     expect(dataPorExtenso('2026-12-20')).toBe('20/12/2026');
     expect(dataPorExtenso('2027-01-01')).toBe('01/01/2027');
   });
+
 });

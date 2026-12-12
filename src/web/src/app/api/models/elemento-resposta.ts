@@ -9,6 +9,7 @@ export interface ElementoResposta {
   id: string;
   nome: string;
   situacao: SituacaoDoElemento;
+  temFicha: boolean;
   tipo: TipoDeElemento;
   versao: number;
 }
