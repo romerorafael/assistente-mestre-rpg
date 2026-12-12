@@ -668,3 +668,13 @@ Registro honesto (erros do Claude):
 
 - Os testes de integração da Mesa usavam um auxiliar `ConsultarAsync` que ainda não existia na `ApiFactory`; foi criado.
 - Dois testes do Angular falharam na primeira execução porque `whenStable` não espera promessas resolvidas pelo próprio teste; foi acrescentada uma espera explícita.
+
+### 4. Etapa 3: avaliação e documentação (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Commit das etapas 1 e 2** | Autor | Commit `783c4de`, sem push. |
+| **Seguir para a etapa 3** | Autor | |
+| [fatia-6.md](fatia-6.md) com o entregue, os testes, a medição dos casos c e d, os riscos e o roteiro de avaliação do autor | Claude | A medição usou só material fictício; a avaliação que vale é a do autor, com a campanha dele. |
+| Nenhum ajuste na instrução da Mesa | Claude | No caso c, o plano pesou pouco, mas uma amostra só não justifica mudar o texto. Fica como pendente, a confirmar na avaliação do autor. |
+| Situação no CLAUDE.md: fatia 6 concluída e commitada; depois, a fatia 7 | Claude | |
