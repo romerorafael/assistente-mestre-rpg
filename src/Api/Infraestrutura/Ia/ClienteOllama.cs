@@ -10,7 +10,8 @@ namespace AssistenteMestre.Api.Infraestrutura.Ia;
 /// Chama a API REST do Ollama direto com HttpClient (decisão do autor na fatia 3): sem
 /// pacote extra e com controle das opções que a fatia 0 mediu (num_gpu, keep_alive).
 /// </summary>
-public sealed class ClienteOllama(HttpClient http, IOptions<IaOpcoes> opcoes) : IGeradorDeVetores, IModeloDeLinguagem
+public sealed partial class ClienteOllama(HttpClient http, IOptions<IaOpcoes> opcoes, ILogger<ClienteOllama> log)
+    : IGeradorDeVetores, IModeloDeLinguagem
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -45,7 +46,7 @@ public sealed class ClienteOllama(HttpClient http, IOptions<IaOpcoes> opcoes) : 
         var ia = opcoes.Value;
         var pedido = new PedidoDeChat(
             ia.ModeloDeResposta,
-            mensagens.Select(m => new MensagemOllama(m.Papel == PapelNoChat.Sistema ? "system" : "user", m.Conteudo)).ToList(),
+            mensagens.Select(m => new MensagemOllama(Papel(m.Papel), m.Conteudo)).ToList(),
             Stream: true,
             Think: false, // sem raciocínio estendido: na fatia 0 ele levou 135 s numa consulta curta
             ia.ManterCarregado,
@@ -75,10 +76,72 @@ public sealed class ClienteOllama(HttpClient http, IOptions<IaOpcoes> opcoes) : 
 
             if (pedaco?.Done == true)
             {
+                RegistrarTokens(pedaco, ia);
                 yield break;
             }
         }
     }
+
+    public async Task<string> GerarJsonAsync(
+        IReadOnlyList<MensagemDoChat> mensagens, JsonElement esquema, int maximoDeTokens, CancellationToken cancelamento)
+    {
+        var ia = opcoes.Value;
+        var pedido = new PedidoDeChat(
+            ia.ModeloDeResposta,
+            mensagens.Select(m => new MensagemOllama(Papel(m.Papel), m.Conteudo)).ToList(),
+            Stream: false,
+            Think: false,
+            ia.ManterCarregado,
+            new OpcoesDoModelo(ia.CamadasNaPlacaResposta, ia.TamanhoDoContexto, maximoDeTokens),
+            Format: esquema);
+
+        using var resposta = await EnviarAsync(
+            new HttpRequestMessage(HttpMethod.Post, "api/chat") { Content = JsonContent.Create(pedido, options: Json) },
+            HttpCompletionOption.ResponseContentRead,
+            cancelamento);
+        var corpo = await resposta.Content.ReadFromJsonAsync<PedacoDoChat>(Json, cancelamento);
+        if (corpo is not null)
+        {
+            RegistrarTokens(corpo, ia);
+        }
+
+        return corpo?.Message?.Content ?? string.Empty;
+    }
+
+    private static string Papel(PapelNoChat papel) => papel switch
+    {
+        PapelNoChat.Sistema => "system",
+        PapelNoChat.Assistente => "assistant",
+        _ => "user",
+    };
+
+    /// <summary>
+    /// Só números vão para o log, nunca o texto. Quando o prompt passa do contexto, o Ollama
+    /// corta o começo dele sem avisar, e a IA perde a instrução: por isso o aviso.
+    /// </summary>
+    private void RegistrarTokens(PedacoDoChat fim, IaOpcoes ia)
+    {
+        if (fim.PromptEvalCount is not { } prompt)
+        {
+            return;
+        }
+
+        var resposta = fim.EvalCount ?? 0;
+        if (prompt + resposta >= ia.TamanhoDoContexto)
+        {
+            LogContextoCheio(log, prompt, resposta, ia.TamanhoDoContexto);
+        }
+        else
+        {
+            LogTokens(log, prompt, resposta, ia.TamanhoDoContexto);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Tokens: {Prompt} no prompt e {Resposta} na resposta, de {Contexto}.")]
+    private static partial void LogTokens(ILogger log, int prompt, int resposta, int contexto);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Contexto cheio: {Prompt} no prompt e {Resposta} na resposta, de {Contexto}. O começo do prompt pode ter sido cortado.")]
+    private static partial void LogContextoCheio(ILogger log, int prompt, int resposta, int contexto);
 
     /// <summary>Converte falhas de rede e erros HTTP em <see cref="IaIndisponivelException"/>.</summary>
     private async Task<HttpResponseMessage> EnviarAsync(
@@ -121,11 +184,16 @@ public sealed class ClienteOllama(HttpClient http, IOptions<IaOpcoes> opcoes) : 
         bool Stream,
         bool Think,
         [property: JsonPropertyName("keep_alive")] string KeepAlive,
-        OpcoesDoModelo Options);
+        OpcoesDoModelo Options,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? Format = null);
 
     private sealed record MensagemOllama(string Role, string Content);
 
-    private sealed record PedacoDoChat(MensagemOllama? Message, bool Done);
+    private sealed record PedacoDoChat(
+        MensagemOllama? Message,
+        bool Done,
+        [property: JsonPropertyName("prompt_eval_count")] int? PromptEvalCount = null,
+        [property: JsonPropertyName("eval_count")] int? EvalCount = null);
 
     private sealed record PedidoDeVetores(
         string Model,

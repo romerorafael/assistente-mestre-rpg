@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using AssistenteMestre.Api.Infraestrutura.Ia;
 
 namespace AssistenteMestre.Api.IntegrationTests.Infraestrutura;
@@ -14,7 +15,20 @@ public sealed class ModeloDeLinguagemFalso : IModeloDeLinguagem
     /// <summary>Se preenchido, a IA "cai" depois de enviar este número de pedaços.</summary>
     public int? FalharDepoisDe { get; set; }
 
+    /// <summary>Se preenchido, a IA para de mandar pedaços depois deste número, até o pedido ser cancelado.</summary>
+    public int? TravarDepoisDe { get; set; }
+
     public IReadOnlyList<MensagemDoChat>? UltimasMensagens { get; private set; }
+
+    /// <summary>JSON devolvido pela próxima geração de propostas.</summary>
+    public string Json { get; set; } = JsonPadrao;
+
+    public const string JsonPadrao = """{"propostas":[]}""";
+
+    /// <summary>Se verdadeiro, a geração em JSON falha como se o Ollama estivesse fechado.</summary>
+    public bool FalharNoJson { get; set; }
+
+    public JsonElement? UltimoEsquema { get; private set; }
 
     public int Chamadas { get; private set; }
 
@@ -22,6 +36,20 @@ public sealed class ModeloDeLinguagemFalso : IModeloDeLinguagem
     {
         Roteiro = RoteiroPadrao;
         FalharDepoisDe = null;
+        TravarDepoisDe = null;
+        Json = JsonPadrao;
+        FalharNoJson = false;
+    }
+
+    public Task<string> GerarJsonAsync(
+        IReadOnlyList<MensagemDoChat> mensagens, JsonElement esquema, int maximoDeTokens, CancellationToken cancelamento)
+    {
+        Chamadas++;
+        UltimasMensagens = mensagens;
+        UltimoEsquema = esquema;
+        return FalharNoJson
+            ? throw new IaIndisponivelException("A IA local não respondeu. Confira se o Ollama está aberto.")
+            : Task.FromResult(Json);
     }
 
     public async IAsyncEnumerable<string> ResponderAsync(
@@ -34,6 +62,11 @@ public sealed class ModeloDeLinguagemFalso : IModeloDeLinguagem
             if (i == FalharDepoisDe)
             {
                 throw new IaIndisponivelException("A IA local não respondeu. Confira se o Ollama está aberto.");
+            }
+
+            if (i == TravarDepoisDe)
+            {
+                await Task.Delay(Timeout.Infinite, cancelamento);
             }
 
             await Task.Yield();

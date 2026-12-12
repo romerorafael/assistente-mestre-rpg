@@ -33,6 +33,16 @@ export const routes: Routes = [
         loadComponent: () => import('./campanhas/personagem/personagem').then((m) => m.Personagem),
       },
       {
+        path: 'campanhas/:campanhaId/preparacao',
+        title: 'Preparação · Assistente do Mestre',
+        loadComponent: () => import('./preparacao/conversas').then((m) => m.Conversas),
+      },
+      {
+        path: 'campanhas/:campanhaId/preparacao/:id',
+        title: 'Conversa · Assistente do Mestre',
+        loadComponent: () => import('./preparacao/conversa').then((m) => m.Conversa),
+      },
+      {
         path: 'conta',
         title: 'Conta · Assistente do Mestre',
         loadComponent: () => import('./contas/conta/conta').then((m) => m.Conta),

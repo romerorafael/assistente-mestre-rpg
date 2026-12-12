@@ -1,6 +1,7 @@
 using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Features.Preparacao;
 using AssistenteMestre.Api.Features.RegrasDaCasa;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -24,6 +25,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Jogador> Jogadores => Set<Jogador>();
     public DbSet<Personagem> Personagens => Set<Personagem>();
     public DbSet<RegraDaCasa> RegrasDaCasa => Set<RegraDaCasa>();
+    public DbSet<ElementoDaHistoria> ElementosDaHistoria => Set<ElementoDaHistoria>();
+    public DbSet<Conversa> Conversas => Set<Conversa>();
+    public DbSet<MensagemDaConversa> Mensagens => Set<MensagemDaConversa>();
+    public DbSet<FonteDaMensagem> FontesDasMensagens => Set<FonteDaMensagem>();
+    public DbSet<Proposta> Propostas => Set<Proposta>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -147,6 +153,72 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             regra.HasOne<Campanha>().WithMany().HasForeignKey(r => r.CampanhaId).OnDelete(DeleteBehavior.Cascade);
             regra.Property(r => r.Texto).HasMaxLength(RegraDaCasa.TamanhoMaximoTexto);
             regra.HasIndex(r => new { r.MestreId, r.CampanhaId });
+        });
+
+        builder.Entity<ElementoDaHistoria>(elemento =>
+        {
+            elemento.ToTable("elementos_da_historia");
+            elemento.HasKey(e => e.Id);
+            elemento.HasOne<Campanha>().WithMany().HasForeignKey(e => e.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            elemento.Property(e => e.Nome).HasMaxLength(ElementoDaHistoria.TamanhoMaximoNome);
+            elemento.Property(e => e.Descricao).HasMaxLength(ElementoDaHistoria.TamanhoMaximoDescricao);
+            // Texto, como a situação do livro: legível no banco e imune a reordenar o enum.
+            elemento.Property(e => e.Tipo).HasConversion<string>().HasMaxLength(20);
+            elemento.Property(e => e.Situacao).HasConversion<string>().HasMaxLength(20);
+            elemento.Property(e => e.Versao).IsRowVersion();
+            elemento.HasIndex(e => e.CampanhaId);
+        });
+
+        builder.Entity<Conversa>(conversa =>
+        {
+            conversa.ToTable("conversas");
+            conversa.HasKey(c => c.Id);
+            conversa.HasOne<Campanha>().WithMany().HasForeignKey(c => c.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            conversa.Property(c => c.Titulo).HasMaxLength(Conversa.TamanhoMaximoTitulo);
+            conversa.HasIndex(c => new { c.CampanhaId, c.AtualizadaEm });
+        });
+
+        builder.Entity<MensagemDaConversa>(mensagem =>
+        {
+            mensagem.ToTable("mensagens");
+            mensagem.HasKey(m => m.Id);
+            mensagem.HasOne<Conversa>().WithMany().HasForeignKey(m => m.ConversaId).OnDelete(DeleteBehavior.Cascade);
+            mensagem.Property(m => m.Texto).HasMaxLength(MensagemDaConversa.TamanhoMaximoTexto);
+            mensagem.Property(m => m.Papel).HasConversion<string>().HasMaxLength(20);
+            mensagem.Property(m => m.Situacao).HasConversion<string>().HasMaxLength(20);
+            // O id é UUID v7 (ordenado pelo tempo): a ordem da conversa sai do índice.
+            mensagem.HasIndex(m => new { m.ConversaId, m.Id });
+        });
+
+        builder.Entity<FonteDaMensagem>(fonte =>
+        {
+            fonte.ToTable("fontes_das_mensagens");
+            fonte.HasKey(f => new { f.MensagemId, f.Numero });
+            fonte.HasOne<MensagemDaConversa>().WithMany().HasForeignKey(f => f.MensagemId).OnDelete(DeleteBehavior.Cascade);
+            // Excluir o livro mantém a citação (título e página copiados) sem o texto: regra 12.
+            fonte.HasOne<Livro>().WithMany().HasForeignKey(f => f.LivroId).OnDelete(DeleteBehavior.SetNull);
+            fonte.Property(f => f.Livro).HasMaxLength(Livro.TamanhoMaximoTitulo);
+            fonte.Property(f => f.PaginaImpressa).HasMaxLength(PaginaDoLivro.TamanhoMaximoNumeroImpresso);
+            fonte.HasIndex(f => f.LivroId);
+        });
+
+        builder.Entity<Proposta>(proposta =>
+        {
+            proposta.ToTable("propostas");
+            proposta.HasKey(p => p.Id);
+            proposta.HasOne<Campanha>().WithMany().HasForeignKey(p => p.CampanhaId).OnDelete(DeleteBehavior.Cascade);
+            // Excluir a conversa ou o elemento criado não apaga a proposta: ela é o registro da decisão.
+            proposta.HasOne<Conversa>().WithMany().HasForeignKey(p => p.ConversaId).OnDelete(DeleteBehavior.SetNull);
+            proposta.HasOne<ElementoDaHistoria>().WithMany().HasForeignKey(p => p.ElementoId).OnDelete(DeleteBehavior.SetNull);
+            proposta.Property(p => p.Tipo).HasConversion<string>().HasMaxLength(30);
+            proposta.Property(p => p.TipoDoElemento).HasConversion<string>().HasMaxLength(20);
+            proposta.Property(p => p.Situacao).HasConversion<string>().HasMaxLength(20);
+            proposta.Property(p => p.Nome).HasMaxLength(Proposta.TamanhoMaximoNome);
+            proposta.Property(p => p.Texto).HasMaxLength(Proposta.TamanhoMaximoTexto);
+            proposta.Property(p => p.Versao).IsRowVersion();
+            proposta.HasIndex(p => new { p.CampanhaId, p.Situacao });
+            proposta.HasIndex(p => p.ConversaId);
+            proposta.HasIndex(p => p.ElementoId);
         });
     }
 }

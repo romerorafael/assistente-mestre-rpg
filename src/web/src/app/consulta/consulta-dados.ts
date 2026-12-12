@@ -41,24 +41,7 @@ export class ConsultaDados {
    */
   async *perguntar(pergunta: string, campanhaId: string | null, sinal: AbortSignal): AsyncGenerator<EventoDaConsulta> {
     await this.api.invoke(apiCsrfGet); // garante o cookie XSRF-TOKEN
-    const resposta = await fetch(ENDERECO_DA_RESPOSTA, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-        // O HttpClient do Angular faz isso sozinho; com fetch, é preciso copiar o cookie.
-        'X-XSRF-TOKEN': lerCookie('XSRF-TOKEN'),
-      },
-      body: JSON.stringify({ pergunta, campanhaId }),
-      credentials: 'same-origin',
-      signal: sinal,
-    });
-    if (!resposta.ok || !resposta.body) {
-      throw new ErroDaConsulta(await mensagemDoErro(resposta));
-    }
-
-    for await (const { evento, dado } of lerEventosSse(resposta.body)) {
-      const valor: unknown = JSON.parse(dado);
+    for await (const { evento, valor } of postarSse(ENDERECO_DA_RESPOSTA, { pergunta, campanhaId }, sinal)) {
       switch (evento) {
         case 'fontes':
           yield { tipo: 'fontes', fontes: valor as FonteDaResposta[] };
@@ -80,6 +63,37 @@ export class ConsultaDados {
           break;
       }
     }
+  }
+}
+
+/**
+ * POST com resposta SSE, usado pela consulta e pela conversa de preparação. O EventSource
+ * só faz GET, sem corpo e sem o cabeçalho CSRF. Uma recusa antes do fluxo (dado inválido,
+ * sessão expirada, IA desligada) vira {@link ErroDaConsulta}; abortar o sinal interrompe a IA.
+ */
+export async function* postarSse(
+  endereco: string,
+  corpo: unknown,
+  sinal: AbortSignal,
+): AsyncGenerator<{ evento: string; valor: unknown }> {
+  const resposta = await fetch(endereco, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      // O HttpClient do Angular faz isso sozinho; com fetch, é preciso copiar o cookie.
+      'X-XSRF-TOKEN': lerCookie('XSRF-TOKEN'),
+    },
+    body: JSON.stringify(corpo),
+    credentials: 'same-origin',
+    signal: sinal,
+  });
+  if (!resposta.ok || !resposta.body) {
+    throw new ErroDaConsulta(await mensagemDoErro(resposta));
+  }
+
+  for await (const { evento, dado } of lerEventosSse(resposta.body)) {
+    yield { evento, valor: JSON.parse(dado) as unknown };
   }
 }
 

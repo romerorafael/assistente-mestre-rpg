@@ -33,13 +33,14 @@ public sealed class BuscaHibrida(AppDbContext db, IGeradorDeVetores vetores, IOp
     /// Com campanha, só os livros escolhidos para ela (regra 2 do domínio). A campanha já deve
     /// ter sido conferida como do mestre; o filtro por mestre continua valendo mesmo assim.
     /// </param>
+    /// <param name="quantidade">Quantos trechos trazer; vazio, o da consulta (<see cref="ConsultaOpcoes.TrechosPorPergunta"/>).</param>
     public async Task<IReadOnlyList<TrechoEncontrado>> BuscarAsync(
-        Guid mestreId, Guid? campanhaId, string pergunta, CancellationToken cancelamento)
+        Guid mestreId, Guid? campanhaId, string pergunta, CancellationToken cancelamento, int? quantidade = null)
     {
         var vetor = new Vector((await vetores.GerarAsync([pergunta], cancelamento))[0]);
         var modelo = vetores.Modelo;
         var candidatos = opcoes.Value.CandidatosPorLista;
-        var quantidade = opcoes.Value.TrechosPorPergunta;
+        var limite = quantidade ?? opcoes.Value.TrechosPorPergunta;
 
         // As colunas do resultado seguem o snake_case do contexto (pagina_impressa → PaginaImpressa).
         // Só livros do mestre (regra 1 do domínio) com trechos do modelo atual. A pergunta
@@ -87,7 +88,7 @@ public sealed class BuscaHibrida(AppDbContext db, IGeradorDeVetores vetores, IOp
             JOIN livros l ON l.id = f.livro_id
             JOIN paginas pg ON pg.livro_id = f.livro_id AND pg.numero = f.pagina
             ORDER BY f.nota DESC, f.livro_id, f.pagina, f.ordem
-            LIMIT {quantidade}
+            LIMIT {limite}
             """).ToListAsync(cancelamento);
     }
 }

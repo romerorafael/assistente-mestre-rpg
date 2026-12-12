@@ -750,6 +750,77 @@ textarea {
   border-left: 2px solid var(--linha);
 }
 
+// --- Preparação ----------------------------------------------------------------
+
+.lista-de-conversas {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.125rem;
+  }
+}
+
+.detalhe-da-conversa {
+  font-size: var(--t-0);
+  color: var(--suave);
+}
+
+.conversa {
+  display: grid;
+  gap: 1.5rem;
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mensagem {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+
+  // O pedido do mestre fica à direita e mais estreito, como numa conversa.
+  &[data-papel='Mestre'] {
+    justify-items: end;
+  }
+}
+
+.texto-do-mestre {
+  max-width: min(42rem, 90%);
+  margin: 0;
+  padding: 0.875rem 1.125rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-cartao) var(--raio-cartao) var(--raio-controle) var(--raio-cartao);
+}
+
+app-resposta-da-ia {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.fontes-da-mensagem {
+  summary {
+    min-height: 2.75rem;
+    padding: 0.625rem 0;
+    font-size: var(--t-0);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .fonte + .fonte {
+    margin-top: 0.75rem;
+  }
+}
+
 // --- Campanhas -----------------------------------------------------------------
 
 // Só para leitores de tela: some da vista, mas continua no texto acessível.
@@ -803,6 +874,8 @@ textarea {
 
 // Seção vinda de um componente filho da página: mesma distância das outras seções.
 app-jogadores,
+app-elementos,
+app-propostas,
 app-regras-da-casa {
   display: block;
   margin-top: 2.5rem;
@@ -864,6 +937,80 @@ textarea.ficha {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: var(--t-0);
   line-height: 1.6;
+}
+
+// Elementos da história, agrupados por tipo na página da campanha.
+.grupo-de-elementos {
+  margin: 1.5rem 0 0.75rem;
+  font-size: var(--t-1);
+}
+
+.elementos {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elemento {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+}
+
+.elemento-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+
+  h4 {
+    margin: 0;
+    font-size: var(--t-1);
+  }
+}
+
+.descricao-do-elemento {
+  margin: 0;
+  // Preserva as quebras de linha digitadas pelo mestre.
+  white-space: pre-line;
+}
+
+// Propostas da IA: na campanha e na conversa de preparação.
+.propostas {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposta {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-left: 3px solid var(--destaque);
+  border-radius: var(--raio-controle);
+
+  h3 {
+    margin: 0;
+    font-size: var(--t-1);
+  }
+}
+
+.tipo-da-proposta {
+  margin: 0;
+  font-size: var(--t-0);
+  color: var(--suave);
+}
+
+.texto-da-proposta {
+  margin: 0;
+  white-space: pre-line;
 }
 
 // Regras da casa: na Biblioteca, na campanha e, só para leitura, na Consulta.

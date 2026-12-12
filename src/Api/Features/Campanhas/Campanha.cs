@@ -61,6 +61,32 @@ public sealed class Campanha
         AtualizadaEm = agora;
     }
 
+    /// <summary>
+    /// Acrescenta um parágrafo ao fim da ambientação ou da história troncal (proposta aprovada,
+    /// ADR 0015). Devolve falso, sem mudar nada, se o resultado passar do limite do campo.
+    /// </summary>
+    public bool Acrescentar(bool naHistoriaTroncal, string texto, DateTimeOffset agora)
+    {
+        var atual = naHistoriaTroncal ? HistoriaTroncal : Ambientacao;
+        var novo = string.IsNullOrEmpty(atual) ? texto.Trim() : $"{atual}\n\n{texto.Trim()}";
+        if (novo.Length > (naHistoriaTroncal ? TamanhoMaximoHistoriaTroncal : TamanhoMaximoAmbientacao))
+        {
+            return false;
+        }
+
+        if (naHistoriaTroncal)
+        {
+            HistoriaTroncal = novo;
+        }
+        else
+        {
+            Ambientacao = novo;
+        }
+
+        AtualizadaEm = agora;
+        return true;
+    }
+
     /// <summary>Texto só com espaços vira vazio: o banco não guarda "nada" de dois jeitos.</summary>
     private static string? Limpar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 }

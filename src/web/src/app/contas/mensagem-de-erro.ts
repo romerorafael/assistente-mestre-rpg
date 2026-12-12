@@ -44,3 +44,15 @@ function lerProblema(corpo: unknown): ProblemDetails | null {
   }
   return typeof corpo === 'object' && corpo !== null ? (corpo as ProblemDetails) : null;
 }
+
+/**
+ * Mensagem para o erro de um resource. Ele embrulha o que não é Error (o HttpErrorResponse
+ * não é) e guarda o original em cause.
+ */
+export function mensagemDoRecurso(erro: unknown, naoEncontrado: string, padrao = 'Não foi possível carregar.'): string {
+  const original = erro instanceof Error && erro.cause !== undefined ? erro.cause : erro;
+  if (original instanceof HttpErrorResponse && original.status === 404) {
+    return naoEncontrado;
+  }
+  return errosDoServidor(original).geral ?? padrao;
+}

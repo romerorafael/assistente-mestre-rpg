@@ -2,13 +2,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, resource, signal, untracked } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { AlertaDeEdicao, CampanhaResposta, LivroResposta } from '../../api/models';
+import { AlertaDeEdicao, CampanhaResposta, LivroResposta, PropostaResposta } from '../../api/models';
 import { BibliotecaDados } from '../../biblioteca/biblioteca-dados';
 import { ErrosDoCampo, errosDaSubmissao } from '../../contas/erros-do-formulario';
 import { errosDoServidor } from '../../contas/mensagem-de-erro';
 import { CampanhasDados, LIMITES_DA_CAMPANHA, TextoDaCampanha, textoDa } from '../campanhas-dados';
 import { RegrasDaCasa } from '../../regras-da-casa/regras-da-casa';
 import { Jogadores } from '../jogadores/jogadores';
+import { Elementos } from '../elementos/elementos';
+import { Propostas } from '../../preparacao/propostas';
 
 const TEXTO_VAZIO: TextoDaCampanha = {
   nome: '',
@@ -22,7 +24,7 @@ const TEXTO_VAZIO: TextoDaCampanha = {
 /** Página de uma campanha: o texto do mestre e os livros que ela consulta. */
 @Component({
   selector: 'app-campanha',
-  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, Jogadores, RegrasDaCasa],
+  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, Jogadores, Elementos, Propostas, RegrasDaCasa],
   template: `
     <a class="voltar" routerLink="/campanhas">← Campanhas</a>
     @if (campanha.error()) {
@@ -30,7 +32,8 @@ const TEXTO_VAZIO: TextoDaCampanha = {
     } @else if (campanha.value(); as atual) {
       <h1>{{ atual.nome }}</h1>
       <div class="acoes-da-pagina">
-        <a class="botao" routerLink="/consulta" [queryParams]="{ campanha: atual.id }">Consultar nesta campanha</a>
+        <a class="botao" [routerLink]="['/campanhas', atual.id, 'preparacao']">Preparar com a IA</a>
+        <a class="botao secundario" routerLink="/consulta" [queryParams]="{ campanha: atual.id }">Consultar nesta campanha</a>
         <button type="button" class="secundario" (click)="excluir(atual)">Excluir campanha</button>
       </div>
       @if (erroDaExclusao()) {
@@ -140,6 +143,11 @@ const TEXTO_VAZIO: TextoDaCampanha = {
       </section>
 
       <app-jogadores [campanhaId]="atual.id" />
+      <app-elementos [campanhaId]="atual.id" [atualizacao]="elementosAtualizados()" />
+      <app-propostas [campanhaId]="atual.id" (aprovada)="aoAprovar($event)" />
+      @if (avisoDaProposta()) {
+        <p class="aviso" data-tom="atencao" role="status">{{ avisoDaProposta() }}</p>
+      }
       <app-regras-da-casa [campanhaId]="atual.id" />
     }
   `,
@@ -258,6 +266,27 @@ export class Campanha {
       },
     },
   );
+
+  /** Muda quando uma proposta aprovada cria um elemento: a seção de elementos recarrega. */
+  protected readonly elementosAtualizados = signal(0);
+  protected readonly avisoDaProposta = signal<string | null>(null);
+
+  /**
+   * Um acréscimo aprovado muda a ambientação ou a história troncal. Com o formulário limpo, a
+   * campanha recarrega; com alterações não salvas, recarregar apagaria o que o mestre digitou.
+   */
+  protected aoAprovar(proposta: PropostaResposta): void {
+    this.avisoDaProposta.set(null);
+    if (proposta.tipo === 'NovoElemento') {
+      this.elementosAtualizados.update((n) => n + 1);
+    } else if (this.formulario().dirty()) {
+      this.avisoDaProposta.set(
+        'O acréscimo foi salvo na campanha, mas os dados acima têm alterações não salvas. Copie o que digitou e recarregue a página antes de salvar.',
+      );
+    } else {
+      this.campanha.reload();
+    }
+  }
 
   protected alternar(livroId: string): void {
     this.livrosSalvos.set(false);

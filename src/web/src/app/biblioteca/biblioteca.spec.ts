@@ -16,9 +16,10 @@ describe('Biblioteca', () => {
     campanhasQueUsam: ReturnType<typeof vi.fn>;
   };
 
-  async function renderizar(livros: LivroResposta[] = []) {
+  /** "depois": o que a lista devolve da segunda consulta em diante. */
+  async function renderizar(livros: LivroResposta[] = [], depois?: LivroResposta[]) {
     dados = {
-      listar: vi.fn().mockResolvedValue(livros),
+      listar: depois ? vi.fn().mockResolvedValueOnce(livros).mockResolvedValue(depois) : vi.fn().mockResolvedValue(livros),
       enviar: vi.fn().mockResolvedValue(livroDeTeste({ situacao: 'Pendente' })),
       excluir: vi.fn().mockResolvedValue(undefined),
       campanhasQueUsam: vi.fn().mockResolvedValue([]),
@@ -120,8 +121,9 @@ describe('Biblioteca', () => {
   });
 
   it('consulta de novo enquanto há livro em andamento e para quando termina', async () => {
-    const fixture = await renderizar([livroDeTeste({ situacao: 'Processando' })]);
-    dados.listar.mockResolvedValue([livroDeTeste()]);
+    // A sequência é definida antes de renderizar: trocar a resposta depois corria contra o
+    // intervalo de 10 ms e, com a máquina carregada, a segunda consulta ainda via "Processando".
+    const fixture = await renderizar([livroDeTeste({ situacao: 'Processando' })], [livroDeTeste()]);
 
     await vi.waitFor(() => expect(dados.listar).toHaveBeenCalledTimes(2));
     await new Promise((fim) => setTimeout(fim, 50)); // vários intervalos de 10 ms

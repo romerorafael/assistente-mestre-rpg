@@ -3,6 +3,26 @@
 
 export type { ApiCsrfGet$Params as ApiCsrfGet$Params } from './fn/seguranca/api-csrf-get';
 export { apiCsrfGet as apiCsrfGet } from './fn/seguranca/api-csrf-get';
+export type { ApiCampanhasCampanhaIdConversasConversaIdPropostasPost$Params as ApiCampanhasCampanhaIdConversasConversaIdPropostasPost$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-propostas-post';
+export { apiCampanhasCampanhaIdConversasConversaIdPropostasPost as apiCampanhasCampanhaIdConversasConversaIdPropostasPost } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-propostas-post';
+export type { ApiCampanhasCampanhaIdConversasGet$Params as ApiCampanhasCampanhaIdConversasGet$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-get';
+export { apiCampanhasCampanhaIdConversasGet as apiCampanhasCampanhaIdConversasGet } from './fn/preparacao/api-campanhas-campanha-id-conversas-get';
+export type { ApiCampanhasCampanhaIdConversasPost$Params as ApiCampanhasCampanhaIdConversasPost$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-post';
+export { apiCampanhasCampanhaIdConversasPost as apiCampanhasCampanhaIdConversasPost } from './fn/preparacao/api-campanhas-campanha-id-conversas-post';
+export type { ApiCampanhasCampanhaIdConversasConversaIdGet$Params as ApiCampanhasCampanhaIdConversasConversaIdGet$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-get';
+export { apiCampanhasCampanhaIdConversasConversaIdGet as apiCampanhasCampanhaIdConversasConversaIdGet } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-get';
+export type { ApiCampanhasCampanhaIdConversasConversaIdPut$Params as ApiCampanhasCampanhaIdConversasConversaIdPut$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-put';
+export { apiCampanhasCampanhaIdConversasConversaIdPut as apiCampanhasCampanhaIdConversasConversaIdPut } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-put';
+export type { ApiCampanhasCampanhaIdConversasConversaIdDelete$Params as ApiCampanhasCampanhaIdConversasConversaIdDelete$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-delete';
+export { apiCampanhasCampanhaIdConversasConversaIdDelete as apiCampanhasCampanhaIdConversasConversaIdDelete } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-delete';
+export type { ApiCampanhasCampanhaIdConversasConversaIdMensagensPost$Params as ApiCampanhasCampanhaIdConversasConversaIdMensagensPost$Params } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-mensagens-post';
+export { apiCampanhasCampanhaIdConversasConversaIdMensagensPost as apiCampanhasCampanhaIdConversasConversaIdMensagensPost } from './fn/preparacao/api-campanhas-campanha-id-conversas-conversa-id-mensagens-post';
+export type { ApiCampanhasCampanhaIdPropostasGet$Params as ApiCampanhasCampanhaIdPropostasGet$Params } from './fn/preparacao/api-campanhas-campanha-id-propostas-get';
+export { apiCampanhasCampanhaIdPropostasGet as apiCampanhasCampanhaIdPropostasGet } from './fn/preparacao/api-campanhas-campanha-id-propostas-get';
+export type { ApiCampanhasCampanhaIdPropostasPropostaIdAprovarPost$Params as ApiCampanhasCampanhaIdPropostasPropostaIdAprovarPost$Params } from './fn/preparacao/api-campanhas-campanha-id-propostas-proposta-id-aprovar-post';
+export { apiCampanhasCampanhaIdPropostasPropostaIdAprovarPost as apiCampanhasCampanhaIdPropostasPropostaIdAprovarPost } from './fn/preparacao/api-campanhas-campanha-id-propostas-proposta-id-aprovar-post';
+export type { ApiCampanhasCampanhaIdPropostasPropostaIdRecusarPost$Params as ApiCampanhasCampanhaIdPropostasPropostaIdRecusarPost$Params } from './fn/preparacao/api-campanhas-campanha-id-propostas-proposta-id-recusar-post';
+export { apiCampanhasCampanhaIdPropostasPropostaIdRecusarPost as apiCampanhasCampanhaIdPropostasPropostaIdRecusarPost } from './fn/preparacao/api-campanhas-campanha-id-propostas-proposta-id-recusar-post';
 export type { ApiContasCadastroPost$Params as ApiContasCadastroPost$Params } from './fn/contas/api-contas-cadastro-post';
 export { apiContasCadastroPost as apiContasCadastroPost } from './fn/contas/api-contas-cadastro-post';
 export type { ApiContasLoginPost$Params as ApiContasLoginPost$Params } from './fn/contas/api-contas-login-post';
@@ -67,3 +87,11 @@ export type { ApiRegrasDaCasaIdPut$Params as ApiRegrasDaCasaIdPut$Params } from 
 export { apiRegrasDaCasaIdPut as apiRegrasDaCasaIdPut } from './fn/regras-da-casa/api-regras-da-casa-id-put';
 export type { ApiRegrasDaCasaIdDelete$Params as ApiRegrasDaCasaIdDelete$Params } from './fn/regras-da-casa/api-regras-da-casa-id-delete';
 export { apiRegrasDaCasaIdDelete as apiRegrasDaCasaIdDelete } from './fn/regras-da-casa/api-regras-da-casa-id-delete';
+export type { ApiCampanhasCampanhaIdElementosGet$Params as ApiCampanhasCampanhaIdElementosGet$Params } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-get';
+export { apiCampanhasCampanhaIdElementosGet as apiCampanhasCampanhaIdElementosGet } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-get';
+export type { ApiCampanhasCampanhaIdElementosPost$Params as ApiCampanhasCampanhaIdElementosPost$Params } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-post';
+export { apiCampanhasCampanhaIdElementosPost as apiCampanhasCampanhaIdElementosPost } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-post';
+export type { ApiCampanhasCampanhaIdElementosElementoIdPut$Params as ApiCampanhasCampanhaIdElementosElementoIdPut$Params } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-elemento-id-put';
+export { apiCampanhasCampanhaIdElementosElementoIdPut as apiCampanhasCampanhaIdElementosElementoIdPut } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-elemento-id-put';
+export type { ApiCampanhasCampanhaIdElementosElementoIdDelete$Params as ApiCampanhasCampanhaIdElementosElementoIdDelete$Params } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-elemento-id-delete';
+export { apiCampanhasCampanhaIdElementosElementoIdDelete as apiCampanhasCampanhaIdElementosElementoIdDelete } from './fn/elementos-da-historia/api-campanhas-campanha-id-elementos-elemento-id-delete';

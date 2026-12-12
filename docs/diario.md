@@ -452,3 +452,109 @@ Registro honesto:
 | **Commit e push** | Autor | |
 | Conferência do diff antes do commit (e-mail, nomes pessoais, caminhos da máquina, senhas e token de teste, nomes de arquivos de livros): nada encontrado. Commit `feat:` sem linha de coautoria, enviado para `main` | Claude | O Claude não conseguiu ver o CI (o `gh` não está autenticado nesta máquina). |
 | **O CI passou** | Autor | Informado pelo autor. |
+
+## Fatia 5: preparação (11 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Começar a fatia 5** | Autor | |
+| Plano em quatro etapas: elementos da história (sem IA); conversa de preparação com histórico e contexto da campanha; propostas geradas sob pedido, com aprovação; avaliação com os casos a e b, conferência e documentação | Claude | Cada etapa é vertical. Os elementos vêm primeiro porque são o destino das propostas e já são úteis sem IA. |
+| Fora da fatia: sessões e Mesa (6 e 7), propostas sobre fichas (7 e 8), alteração das anotações (nunca, regra 9) e alteração de elementos já existentes pela IA | Claude | Sem código antecipado. |
+| Dez decisões propostas, com recomendação do Claude | Claude | **Pendente de decisão do autor.** O ponto mais arriscado é o contexto de 6.144 tokens: a campanha permite até 80 mil caracteres de texto, e a conversa cresce. |
+| **Seguir as dez recomendações do plano** | Autor | As dez estão resumidas abaixo. |
+| 1. Fora: sessões e Mesa (6 e 7), propostas sobre fichas (7 e 8), anotações alteradas pela IA (nunca) | Claude | |
+| 2. Elemento da história: tipo de uma lista fixa e genérica (PNJ, criatura, local, facção, trama, outro), nome, descrição, situação (planejado ou ocorrido) | Claude | Tipos genéricos de RPG, não de um sistema. |
+| 3. Contexto de cada mensagem: instrução, regras da casa, nome e sistema da campanha, ambientação e história troncal (cortadas pelo fim, com aviso), elementos em uma linha, personagens com o jogador, 4 trechos e as últimas mensagens. Anotações e fichas ficam fora | Claude | O contexto de 6.144 tokens não comporta a campanha inteira. |
+| 4. Orçamento medido no modelo; se não couber em 6.144, testar 8.192 e a memória da placa, com decisão do autor | Claude | Erro de estimativa da fatia 4. |
+| 5. Busca só com a mensagem atual | Claude | A reformulação foi descartada na fatia 3. |
+| 6. Instrução própria de criação, com "Dos livros", "Da campanha" e "Sugestão" | Claude | Regra 6 do domínio e ADR 0013. |
+| 7. Propostas sob pedido, numa segunda chamada com saída JSON: novo elemento ou acréscimo ao fim da ambientação ou da história troncal (ADR 0015) | Claude | Acrescentar não conflita com edições do mestre. |
+| 8. Aprovação numa transação, com edição antes; recusadas ficam registradas | Claude | |
+| 9. Conversas, mensagens e fontes guardadas; a fonte copia título e página, e o trecho fica nulo quando o livro sai (regra 12); resposta interrompida é salva como tal | Claude | |
+| 10. Telas: Preparação na campanha, seções "Elementos da história" e "Propostas pendentes" | Claude | |
+
+### 2. Etapa 1: elementos da história (11 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Tabela `elementos_da_historia` (migration `ElementosDaHistoria`): tipo e situação como texto, nome até 200 caracteres, descrição até 5.000, versão pelo `xmin`, *cascade* com a campanha. Até 200 elementos por campanha | Claude | Tipo e situação como texto, como a situação do livro: o banco fica legível e reordenar o enum não corrompe dados. |
+| Rotas em `/api/campanhas/{id}/elementos` (listar, criar, alterar com 409, excluir), sempre conferindo a campanha do mestre primeiro e procurando o elemento só dentro dela | Claude | Mesmo padrão dos jogadores. `EnumDataType` recusa um número fora da lista (`"tipo": 99`), que o conversor de enum aceitaria. |
+| A lista vem ordenada por tipo e nome, comparando em pt-BR no C#, sem diferenciar maiúsculas | Claude | A ordem alfabética do PostgreSQL depende da *collation* do banco; assim fica igual no notebook e no CI. |
+| 15 testes de integração. Teste de mutação: sem o filtro por campanha ao alterar e sem a conferência do mestre ao listar, 2 testes falharam | Claude | |
+| Seção "Elementos da história" na página da campanha, entre jogadores e regras: agrupada por tipo, sem grupos vazios; edição no lugar com tipo, nome, situação e descrição; o novo elemento nasce planejado e mantém o tipo escolhido para o próximo | Claude | A situação só aparece na edição: o que ainda não foi jogado não é fato (regra 8). |
+| 9 testes do Angular, `ng build` sem erros | Claude | |
+| Navegador, na conta de teste: quatro elementos fictícios em três tipos, edição para "Ocorrido" persistida depois de recarregar, `<script>` como texto, celular sem rolagem lateral e tema escuro | Claude | |
+
+Registro honesto:
+
+- Uma API e um `ng serve` de uma sessão anterior continuavam abertos e travavam a compilação. O autor autorizou encerrar a API; o `ng serve` antigo ainda ocupa a porta 4200, e o desta sessão subiu na 4201.
+
+### 3. Etapa 2: conversa de preparação (11 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Seguir para a etapa 2** | Autor | |
+| Tabelas `conversas`, `mensagens` e `fontes_das_mensagens` (migration `Preparacao`). A fonte copia título do livro, página e posição do trecho; o livro fica nulo quando é excluído (*SET NULL*), e a mensagem continua mostrando de onde veio. Até 100 conversas por campanha e 200 mensagens por conversa | Claude | Decisão 9 e regra 12: a conversa é história da campanha e não pode sumir com o livro. |
+| Rotas em `/api/campanhas/{id}/conversas` (listar, criar, abrir, renomear, excluir) e o envio de mensagem por SSE, como a consulta: pedido do mestre, fontes, regras, avisos, texto e fim. A resposta é guardada como completa, falha ou interrompida; sem texto, não é guardada | Claude | Quem fecha a aba no meio não perde o que já chegou. |
+| Instrução de criação própria (`InstrucoesDePreparacao`): três partes, "Dos livros", "Da campanha" e "Sugestão"; só a primeira cita trechos. Ambientação e história troncal cortadas pelo começo (fica o mais recente), elementos mais recentes primeiro, personagens só pelo nome, últimas mensagens sem os números de citação antigos, tudo com aviso ao mestre do que ficou de fora | Claude | Decisões 3 e 6. Números de citação antigos apontariam para trechos que não estão mais no contexto. |
+| O cliente do Ollama passou a registrar no log os tokens do prompt e da resposta e avisa quando o contexto enche | Claude | A decisão 4 pede medida, não estimativa. O log só tem números, nunca texto. |
+| 11 testes de unidade da montagem e 16 de integração das conversas. Teste de mutação: sem a conferência do mestre, sem o filtro da campanha e sem guardar a interrompida, um teste falhou em cada caso | Claude | |
+| Telas: botão "Preparar com a IA" na campanha, lista de conversas e conversa com envio, "Parar", renomear e excluir. A conversa nova ganha o começo do primeiro pedido como título | Claude | |
+| Medição com a IA real (qwen3.5:4b, contexto de 6.144), no pior caso montado com dados fictícios: ambientação de 3.035 caracteres, história de 6.100, 20 elementos, 11 regras da casa, 3 trechos e histórico cheio. Prompt entre 2.652 e 3.305 tokens; resposta de até 612; o maior total foi 3.682, 60% do contexto. Tempo: 9 a 12 s até as fontes e 23 a 25 s até a primeira palavra; resposta completa entre 28 e 36 s | Claude | Cabe em 6.144 com folga, sem precisar decidir 8.192. A espera até a primeira palavra é longa, mas a tela mostra fontes e avisos antes. |
+| Qualidade observada: o modelo raramente pôs os números `[n]` e às vezes pôs regras da casa em "Dos livros". A instrução ganhou um exemplo de tópico com número e a frase de que regras da casa vão em "Da campanha"; depois do ajuste, as regras da casa saíram de "Dos livros", mas os números continuaram faltando ("fato 1", "fato 2"). Sem nenhuma citação, a tela não marca as fontes como "Não citada" e pede para conferir nas páginas | Claude | As páginas continuam vindo do banco (ADR 0013); o que falta é a ligação de cada frase ao trecho. Fica para a avaliação da etapa 4. |
+| Navegador: lista e conversa, avisos, páginas de origem, "Parar" no meio (tela e banco com a resposta "interrompida" e as 3 fontes), parada antes do texto (nada guardado), celular sem rolagem lateral | Claude | |
+| 206 testes no .NET e 145 no Angular, `ng build` sem erros | Claude | |
+
+Registro honesto (erros do Claude):
+
+- O teste de "sair no meio" usava `PostAsJsonAsync`, que espera a resposta inteira, e travava; passou a ler só os cabeçalhos.
+- Importei uma função `mensagemDeErro` que não existia; o `ng serve` ficou preso nesse erro mesmo depois da correção e precisou ser reiniciado.
+- Dois testes do Angular falharam por erro meu: um procurava o primeiro botão da campanha, que passou a ser "Preparar com a IA"; outro conferia a tela antes de o cancelamento ser processado.
+- Um teste antigo da Biblioteca passou a falhar com a suíte maior: trocava a resposta simulada depois de renderizar e corria contra o intervalo de 10 ms. A sequência agora é definida antes.
+- Na lista de conversas, o botão cobria a introdução e a data ficava longe do título; corrigido depois de ver no navegador.
+- No primeiro teste de "Parar" no navegador, contei os avisos como texto e parei antes de a IA escrever; o comportamento estava certo, o teste é que estava errado.
+
+### 4. Etapa 3: propostas (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Seguir para a etapa 3** | Autor | |
+| ADR 0015 (propostas sob pedido, com saída em JSON), escrita a partir da decisão 7, que o autor aceitou | Claude | Formaliza o que já estava decidido: só criar elemento ou acrescentar ao fim da ambientação ou da história troncal, nunca alterar nem apagar. |
+| A interface da IA ganhou `GerarJsonAsync`: chamada sem fluxo, com o esquema JSON no campo `format` do Ollama e limite próprio de tokens (1.200) | Claude | O esquema garante o formato; o conteúdo é conferido na API. |
+| `InstrucoesDePropostas`: a IA recebe as últimas mensagens da conversa (sem as marcas `[n]`), os nomes dos elementos que já existem e das propostas pendentes, e o fim da ambientação e da história troncal. A resposta é conferida item a item: tipo conhecido, texto até 2.000 caracteres, nome que não existe nem se repete, no máximo 5. JSON inválido vira zero propostas | Claude | Texto da conversa é dado, não instrução: `<` e `>` são neutralizados como na consulta. |
+| Tabela `propostas` (migration `Propostas`): *cascade* com a campanha; *SET NULL* com a conversa e com o elemento criado, para o registro da decisão não sumir. Até 50 pendentes por campanha | Claude | Decisão 8: recusadas ficam registradas. |
+| Rotas: gerar a partir da conversa, listar pendentes, aprovar (com edição) e recusar. Aprovar cria o elemento sempre como planejado (regra 8) ou acrescenta um parágrafo à campanha, no mesmo `SaveChanges` que marca a proposta; passar do limite do campo dá 409 sem mudar nada. A versão da proposta impede aprovar duas vezes | Claude | |
+| 20 testes de unidade (leitura, montagem e acréscimo na campanha) e 13 de integração. Teste de mutação: sem o filtro da campanha ao aprovar e sem a conferência do mestre ao listar, um teste falhou em cada caso | Claude | |
+| Telas: botão "Gerar propostas" na conversa (só depois de uma resposta da IA), com o resultado ("4 propostas novas") e a seção "Propostas pendentes" abaixo; a mesma seção na página da campanha, depois dos elementos. Aprovar, editar antes (tipo, nome e texto) ou recusar. Um elemento aprovado aparece na hora; um acréscimo recarrega a campanha, a menos que o formulário dela tenha alterações não salvas, quando só avisa | Claude | Recarregar apagaria o que o mestre digitou. |
+| Medição com a IA real, numa conta descartável com uma campanha fictícia: pedido de propostas com 1.001 tokens no prompt e 418 na resposta, em 11 a 15 s. Formato sempre certo, nenhuma descartada; o segundo pedido não repetiu nenhum nome existente ou pendente e trouxe os dois tipos de acréscimo | Claude | Bem abaixo dos 6.144. |
+| Qualidade observada: a resposta trazia três opções alternativas, e as propostas misturaram as três (um guardião que também é da facção rival) e inventaram uma facção que não estava na conversa. Na conversa, a IA copiou o texto da instrução ("Dos livros: fatos dos trechos que ajudam no pedido…") e repetiu a lista de elementos | Claude | Ficam para a avaliação da etapa 4. A aprovação do mestre é a barreira, como prevê a ADR 0012. |
+| Navegador: aprovar direto, editar o tipo e aprovar, recusar, elementos atualizados na hora, acréscimo no fim da história troncal, celular sem rolagem lateral. 239 testes no .NET e 159 no Angular, `ng build` sem erros | Claude | |
+
+Registro honesto (erros do Claude):
+
+- O campo anulável `TipoDoElemento?` fez o gerador do OpenAPI pôr `null` no enum compartilhado, e o cliente passou a aceitar `null` também nos elementos. Corrigido na origem, com um transformador de esquema que tira o `null` das listas de enum.
+- As propostas de um mesmo pedido nasciam no mesmo milissegundo, e o UUID v7 só ordena até o milissegundo: a lista saía em ordem aleatória. Um teste pegou; cada proposta ganha um milissegundo a mais.
+- Usei `if (false)` num teste de mutação, que não compila com avisos tratados como erro. Refeito: tirar a conferência de "já decidida" não derruba nenhum teste, porque a versão da proposta já recusa a segunda decisão. A conferência fica como defesa extra.
+- Escrevi por engano um hífen invisível (U+00AD) no nome de um teste; removido antes de rodar.
+- A senha da conta de teste da fatia 4 não estava registrada; a conferência usou uma conta descartável nova (`propostas-teste@exemplo.com`), criada por convite na linha de comando.
+
+### 5. Etapa 4: avaliação, conferência e documentação (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Seguir para a etapa 4** | Autor | |
+| A avaliação usou um PDF de demonstração novo, de texto próprio (um termo inventado para lugar de poder, um reino espiritual e três criaturas), numa conta descartável. Os livros reais ficam para o autor, com um roteiro em `docs/fatia-5.md` | Claude | Como nas fatias 3 e 4: levar texto dos livros reais à conversa iria contra a regra de privacidade. |
+| Instrução de criação reescrita: rótulos sozinhos na linha e descrições à parte; "sem trechos, não escreva a parte dos livros"; "não copie a lista de elementos" | Claude | Na etapa 3, a IA copiou a descrição da parte dos livros e a lista de elementos. |
+| Caso a (cidade real, 2026, nascentes e história troncal, campanha vazia): três partes, todos os fatos dos livros com o trecho certo, termo do livro usado. Errou a geografia (rios de outra cidade ao lado de um rio local) | Claude | Risco anotado; a aprovação do mestre é a barreira. |
+| Propostas do caso a: 2 de 3 pedidos vieram vazios, com itens sem texto. Reproduzido direto no Ollama, com o mesmo pedido: com `minLength` de 20 no texto, 4 de 4 pedidos vieram usáveis, mas um repetiu quatro acréscimos à ambientação. Entraram o `minLength` no esquema e um acréscimo por campo na conferência; pela API, 3 de 3 pedidos vieram usáveis | Claude | O Ollama transforma o esquema numa gramática: o tamanho mínimo impede o atalho do texto vazio. |
+| As regras das propostas ganharam "não invente nomes" e "não misture opções diferentes" | Claude | Na etapa 3, uma facção inventada e um PNJ com partes de duas opções. |
+| Caso b (desafios e criaturas conforme a história e o grupo, depois de aprovar um local e a história do caso a): fatos com o trecho certo, "Da campanha" usou o que foi aprovado e o marcou como planejado; não mencionou os dois personagens. Propostas: três criaturas e um acréscimo | Claude | O caminho a → aprovação → b funciona. O grupo pesar pouco fica como pendência. |
+| Conferência do diff inteiro: nada de segredos, e-mails pessoais, caminhos da máquina ou trechos de livros; um comentário de código citava um termo de um RPG e foi trocado por um genérico | Claude | Regra do CLAUDE.md: nada específico de um RPG no código. |
+| `docs/fatia-5.md` e a situação no `CLAUDE.md`. 100 testes unitários e 140 de integração no .NET, 159 no Angular, `ng build` sem erros | Claude | |
+
+Registro honesto (erros do Claude):
+
+- Para ver os arquivos novos no diff, usei `git add -N`, que mexe no índice do git sem pedir. Desfeito na hora com `git reset`; o índice estava vazio antes, e nada se perdeu.
+- A API aberta pela prévia travou a compilação dos testes duas vezes; foi parada e reaberta.

@@ -8,6 +8,7 @@ using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Features.Preparacao;
 using AssistenteMestre.Api.Infraestrutura;
 
 namespace AssistenteMestre.Api.IntegrationTests.Infraestrutura;
@@ -217,6 +218,59 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         return resposta.StatusCode == HttpStatusCode.NotFound
             ? null
             : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JogadorResposta[]>(Json);
+    }
+
+    public Task<HttpResponseMessage> CriarElementoAsync(Guid campanhaId, DadosDoElemento dados) =>
+        Http.PostAsJsonAsync($"/api/campanhas/{campanhaId}/elementos", dados);
+
+    public async Task<ElementoResposta> CriarElementoComSucessoAsync(
+        Guid campanhaId, string nome = "Elemento", TipoDeElemento tipo = TipoDeElemento.Pnj)
+    {
+        using var resposta = await CriarElementoAsync(campanhaId, new DadosDoElemento { Tipo = tipo, Nome = nome });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<ElementoResposta>(Json))!;
+    }
+
+    public async Task<ElementoResposta[]?> ListarElementosAsync(Guid campanhaId)
+    {
+        using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{campanhaId}/elementos", UriKind.Relative));
+        return resposta.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ElementoResposta[]>(Json);
+    }
+
+    public async Task<ConversaResumo> CriarConversaComSucessoAsync(Guid campanhaId, string? titulo = null)
+    {
+        using var resposta = await Http.PostAsJsonAsync($"/api/campanhas/{campanhaId}/conversas", new NovaConversa(titulo));
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<ConversaResumo>(Json))!;
+    }
+
+    public async Task<ConversaResposta?> ObterConversaAsync(Guid campanhaId, Guid conversaId)
+    {
+        using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{campanhaId}/conversas/{conversaId}", UriKind.Relative));
+        return resposta.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await resposta.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ConversaResposta>(Json);
+    }
+
+    /// <summary>Envia a mensagem e lê todos os eventos SSE da resposta, como a tela faz.</summary>
+    public async Task<(HttpResponseMessage Resposta, List<EventoSse> Eventos)> EnviarMensagemAsync(
+        Guid campanhaId, Guid conversaId, string texto)
+    {
+        var resposta = await Http.PostAsJsonAsync(
+            $"/api/campanhas/{campanhaId}/conversas/{conversaId}/mensagens", new MensagemRequisicao(texto));
+        var eventos = new List<EventoSse>();
+        if (resposta.IsSuccessStatusCode)
+        {
+            await using var corpo = await resposta.Content.ReadAsStreamAsync();
+            await foreach (var item in SseParser.Create(corpo).EnumerateAsync())
+            {
+                eventos.Add(new EventoSse(item.EventType, item.Data));
+            }
+        }
+
+        return (resposta, eventos);
     }
 
     public void Dispose() => Http.Dispose();

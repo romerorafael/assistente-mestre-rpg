@@ -18,6 +18,49 @@
         }
       }
     },
+    "/api/campanhas/{campanhaId}/conversas/{conversaId}/propostas": {
+      "post": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Pede à IA propostas a partir das últimas mensagens da conversa. Nada muda na campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostasGeradas"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/contas/cadastro": {
       "post": {
         "tags": [
@@ -1137,6 +1180,573 @@
           }
         }
       }
+    },
+    "/api/campanhas/{campanhaId}/elementos": {
+      "get": {
+        "tags": [
+          "Elementos da história"
+        ],
+        "summary": "Elementos da história da campanha, por tipo e nome.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ElementoResposta"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Elementos da história"
+        ],
+        "summary": "Cria um elemento da história.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDoElemento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElementoResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/elementos/{elementoId}": {
+      "put": {
+        "tags": [
+          "Elementos da história"
+        ],
+        "summary": "Altera o elemento. Responde 409 se outra aba salvou antes.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "elementoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlteracaoDoElemento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElementoResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Elementos da história"
+        ],
+        "summary": "Exclui o elemento.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "elementoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/conversas": {
+      "get": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Conversas de preparação da campanha, das mais recentes para as mais antigas.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversaResumo"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Começa uma conversa de preparação.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaConversa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaResumo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/conversas/{conversaId}": {
+      "get": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "A conversa com as mensagens e as fontes de cada resposta.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Troca o título da conversa.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TituloDaConversa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Exclui a conversa e as mensagens dela.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/conversas/{conversaId}/mensagens": {
+      "post": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Envia uma mensagem e recebe a resposta da IA por SSE. Nada altera a campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conversaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensagemRequisicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "x-oai-itemSchema": {
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "data": { },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/propostas": {
+      "get": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Propostas pendentes da campanha, das mais antigas para as mais novas.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PropostaResposta"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/propostas/{propostaId}/aprovar": {
+      "post": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Aprova a proposta, com as edições do mestre, e aplica a mudança na campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "propostaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AprovacaoDaProposta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostaAprovada"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/campanhas/{campanhaId}/propostas/{propostaId}/recusar": {
+      "post": {
+        "tags": [
+          "Preparação"
+        ],
+        "summary": "Recusa a proposta. Ela fica registrada.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "propostaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1210,6 +1820,35 @@
           }
         }
       },
+      "AlteracaoDoElemento": {
+        "required": [
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeElemento"
+          },
+          "nome": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "descricao": {
+            "maxLength": 5000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoElemento"
+          }
+        }
+      },
       "AlteracaoDoPersonagem": {
         "required": [
           "nome"
@@ -1241,6 +1880,39 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AprovacaoDaProposta": {
+        "required": [
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "tipoDoElemento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoDeElemento"
+              }
+            ]
+          },
+          "nome": {
+            "maxLength": 200,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texto": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
           }
         }
       },
@@ -1408,6 +2080,60 @@
           "Edicao"
         ]
       },
+      "ConversaResposta": {
+        "required": [
+          "id",
+          "titulo",
+          "atualizadaEm",
+          "mensagens"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "atualizadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MensagemResposta"
+            }
+          }
+        }
+      },
+      "ConversaResumo": {
+        "required": [
+          "id",
+          "titulo",
+          "atualizadaEm",
+          "mensagens"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "atualizadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mensagens": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DadosDaCampanha": {
         "required": [
           "nome"
@@ -1455,6 +2181,31 @@
           }
         }
       },
+      "DadosDoElemento": {
+        "required": [
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeElemento"
+          },
+          "nome": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "descricao": {
+            "maxLength": 5000,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoElemento"
+          }
+        }
+      },
       "DadosDoPersonagem": {
         "required": [
           "nome"
@@ -1482,6 +2233,47 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ElementoResposta": {
+        "required": [
+          "id",
+          "tipo",
+          "nome",
+          "descricao",
+          "situacao",
+          "versao",
+          "atualizadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeElemento"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoElemento"
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1537,6 +2329,53 @@
           "senha": {
             "maxLength": 256,
             "type": "string"
+          }
+        }
+      },
+      "FonteGuardada": {
+        "required": [
+          "numero",
+          "livroId",
+          "livro",
+          "pagina",
+          "paginaImpressa",
+          "texto",
+          "citada"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "livroId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "livro": {
+            "type": "string"
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paginaImpressa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "citada": {
+            "type": "boolean"
           }
         }
       },
@@ -1821,6 +2660,69 @@
           }
         }
       },
+      "MensagemRequisicao": {
+        "required": [
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "texto": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        }
+      },
+      "MensagemResposta": {
+        "required": [
+          "id",
+          "papel",
+          "texto",
+          "situacao",
+          "criadaEm",
+          "fontes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "papel": {
+            "$ref": "#/components/schemas/PapelNaConversa"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaMensagem"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fontes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FonteGuardada"
+            }
+          }
+        }
+      },
+      "NovaConversa": {
+        "required": [
+          "titulo"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "maxLength": 100,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "NovaRegraDaCasa": {
         "required": [
           "texto"
@@ -1871,6 +2773,12 @@
             "format": "int32"
           }
         }
+      },
+      "PapelNaConversa": {
+        "enum": [
+          "Mestre",
+          "Assistente"
+        ]
       },
       "PerguntaRequisicao": {
         "required": [
@@ -1956,6 +2864,96 @@
           }
         }
       },
+      "PropostaAprovada": {
+        "required": [
+          "elementoId"
+        ],
+        "type": "object",
+        "properties": {
+          "elementoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "PropostaResposta": {
+        "required": [
+          "id",
+          "conversaId",
+          "tipo",
+          "tipoDoElemento",
+          "nome",
+          "texto",
+          "criadaEm",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeProposta"
+          },
+          "tipoDoElemento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TipoDeElemento"
+              }
+            ]
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texto": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "versao": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "PropostasGeradas": {
+        "required": [
+          "propostas",
+          "descartadas"
+        ],
+        "type": "object",
+        "properties": {
+          "propostas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropostaResposta"
+            }
+          },
+          "descartadas": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RegraDaCasaResposta": {
         "required": [
           "id",
@@ -2004,6 +3002,19 @@
           }
         }
       },
+      "SituacaoDaMensagem": {
+        "enum": [
+          "Completa",
+          "Interrompida",
+          "Falhou"
+        ]
+      },
+      "SituacaoDoElemento": {
+        "enum": [
+          "Planejado",
+          "Ocorrido"
+        ]
+      },
       "SituacaoLivro": {
         "enum": [
           "Pendente",
@@ -2020,6 +3031,35 @@
         "properties": {
           "texto": {
             "maxLength": 500,
+            "type": "string"
+          }
+        }
+      },
+      "TipoDeElemento": {
+        "enum": [
+          "Pnj",
+          "Criatura",
+          "Local",
+          "Faccao",
+          "Trama",
+          "Outro"
+        ]
+      },
+      "TipoDeProposta": {
+        "enum": [
+          "NovoElemento",
+          "AcrescimoNaAmbientacao",
+          "AcrescimoNaHistoriaTroncal"
+        ]
+      },
+      "TituloDaConversa": {
+        "required": [
+          "titulo"
+        ],
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "maxLength": 100,
             "type": "string"
           }
         }
@@ -2093,7 +3133,13 @@
       "name": "Contas"
     },
     {
+      "name": "Elementos da história"
+    },
+    {
       "name": "Jogadores e personagens"
+    },
+    {
+      "name": "Preparação"
     },
     {
       "name": "Regras da casa"

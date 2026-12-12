@@ -3,6 +3,7 @@ using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Features.Preparacao;
 using AssistenteMestre.Api.Features.RegrasDaCasa;
 using AssistenteMestre.Api.Infraestrutura;
 using AssistenteMestre.Api.Infraestrutura.Ia;
@@ -33,7 +34,29 @@ builder.Services.ConfigureHttpJsonOptions(opcoes =>
     opcoes.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 // 3.1 em vez do padrão 3.2: o gerador do cliente Angular ainda não lê a 3.2.
-builder.Services.AddOpenApi(opcoes => opcoes.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1);
+builder.Services.AddOpenApi(opcoes =>
+{
+    opcoes.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+
+    // Um enum anulável (TipoDeElemento? na proposta) punha null na lista do enum compartilhado,
+    // e o cliente gerado passava a aceitar null em todo campo desse tipo. O campo anulável já
+    // diz "ou null" no oneOf dele; o enum fica só com os valores.
+    opcoes.AddSchemaTransformer((esquema, _, _) =>
+    {
+        if (esquema.Enum is { Count: > 0 } valores)
+        {
+            for (var i = valores.Count - 1; i >= 0; i--)
+            {
+                if (valores[i] is null || valores[i]!.GetValueKind() == System.Text.Json.JsonValueKind.Null)
+                {
+                    valores.RemoveAt(i);
+                }
+            }
+        }
+
+        return Task.CompletedTask;
+    });
+});
 
 // A configuração é lida quando o serviço é criado, não agora: assim os testes
 // conseguem trocar a string de conexão.
@@ -45,6 +68,7 @@ builder.Services.AddContas();
 builder.Services.AddIa();
 builder.Services.AddBiblioteca();
 builder.Services.AddConsulta();
+builder.Services.AddPreparacao();
 builder.Services.AddProtecaoCsrf();
 
 var app = builder.Build();
@@ -94,6 +118,9 @@ api.MapConsulta();
 api.MapCampanhas();
 api.MapJogadores();
 api.MapRegrasDaCasa();
+api.MapElementos();
+api.MapConversas();
+api.MapPropostas();
 
 // Rotas do Angular (/entrar, /cadastro...) devolvem index.html; /api/* nunca.
 app.MapFallbackToFile("{*caminho:regex(^(?!api/).*$)}", "index.html");

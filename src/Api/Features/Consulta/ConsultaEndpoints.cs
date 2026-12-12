@@ -92,26 +92,7 @@ public static partial class ConsultaEndpoints
             return IaIndisponivel(e);
         }
 
-        var modeloDosVetores = vetores.Modelo;
-        var emPreparo = await db.Livros.CountAsync(
-            l => l.MestreId == mestreId
-                && l.Situacao != SituacaoLivro.Falhou
-                && l.ErroDaIndexacao == null
-                && !(l.Situacao == SituacaoLivro.Concluido && l.IndexadoEm != null && l.ModeloDosVetores == modeloDosVetores)
-                && (campanhaId == null || db.LivrosDasCampanhas.Any(v => v.CampanhaId == campanhaId && v.LivroId == l.Id)),
-            cancelamento);
-        var campanhaSemLivros = campanhaId is not null
-            && !await db.LivrosDasCampanhas.AnyAsync(v => v.CampanhaId == campanhaId, cancelamento);
-
-        string? aviso = null;
-        if (campanhaSemLivros)
-        {
-            aviso = "Esta campanha ainda não tem livros escolhidos.";
-        }
-        else if (emPreparo > 0)
-        {
-            aviso = $"{emPreparo} livro(s) ainda em preparação: a busca pode estar incompleta.";
-        }
+        var aviso = await AvisoDosLivrosAsync(db, mestreId, campanhaId, vetores.Modelo, cancelamento);
 
         // As da biblioteca sempre; as da campanha só com ela escolhida (regra 7 do domínio).
         var regras = (await RegrasDaCasaEndpoints.AplicaveisAsync(db, mestreId, campanhaId, cancelamento))
@@ -222,6 +203,28 @@ public static partial class ConsultaEndpoints
         {
             return IaIndisponivel(e);
         }
+    }
+
+    /// <summary>
+    /// Avisa quando a campanha não tem livros ou quando algum livro ainda está em preparação
+    /// (a busca pode estar incompleta). Usado também pela conversa de preparação.
+    /// </summary>
+    internal static async Task<string?> AvisoDosLivrosAsync(
+        AppDbContext db, Guid mestreId, Guid? campanhaId, string modeloDosVetores, CancellationToken cancelamento)
+    {
+        if (campanhaId is not null && !await db.LivrosDasCampanhas.AnyAsync(v => v.CampanhaId == campanhaId, cancelamento))
+        {
+            return "Esta campanha ainda não tem livros escolhidos.";
+        }
+
+        var emPreparo = await db.Livros.CountAsync(
+            l => l.MestreId == mestreId
+                && l.Situacao != SituacaoLivro.Falhou
+                && l.ErroDaIndexacao == null
+                && !(l.Situacao == SituacaoLivro.Concluido && l.IndexadoEm != null && l.ModeloDosVetores == modeloDosVetores)
+                && (campanhaId == null || db.LivrosDasCampanhas.Any(v => v.CampanhaId == campanhaId && v.LivroId == l.Id)),
+            cancelamento);
+        return emPreparo > 0 ? $"{emPreparo} livro(s) ainda em preparação: a busca pode estar incompleta." : null;
     }
 
     /// <summary>Sem campanha, vale a biblioteca inteira. Campanha de outro mestre é tratada como inexistente.</summary>

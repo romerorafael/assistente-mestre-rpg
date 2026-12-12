@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CampanhaResposta } from '../../api/models';
+import { CampanhaResposta, PropostaResposta } from '../../api/models';
 import { BibliotecaDados } from '../../biblioteca/biblioteca-dados';
 import { livroDeTeste } from '../../biblioteca/livro-de-teste';
 import { campanhaDeTeste } from '../campanha-de-teste';
 import { CampanhasDados } from '../campanhas-dados';
+import { PropostasDados } from '../../preparacao/propostas-dados';
+import { ElementosDados } from '../elementos-dados';
 import { JogadoresDados } from '../jogadores-dados';
 import { Campanha } from './campanha';
 import { RegrasDaCasaDados } from '../../regras-da-casa/regras-da-casa-dados';
@@ -24,7 +26,12 @@ describe('Campanha', () => {
     livroDeTeste({ id: 'l2', titulo: 'Suplemento', sistema: 'Sistema A', edicao: null, prontoParaConsulta: false }),
   ];
 
-  async function renderizar(campanha: CampanhaResposta | HttpErrorResponse = campanhaDeTeste()) {
+  let elementos: ReturnType<typeof vi.fn>;
+  let propostas: Record<'listar' | 'aprovar', ReturnType<typeof vi.fn>>;
+
+  async function renderizar(campanha: CampanhaResposta | HttpErrorResponse = campanhaDeTeste(), pendentes: PropostaResposta[] = []) {
+    elementos = vi.fn().mockResolvedValue([]);
+    propostas = { listar: vi.fn().mockResolvedValue(pendentes), aprovar: vi.fn().mockResolvedValue({ elementoId: null }) };
     dados = {
       // HttpErrorResponse não herda de Error: a condição precisa ser por ele mesmo.
       obter:
@@ -42,6 +49,8 @@ describe('Campanha', () => {
         { provide: CampanhasDados, useValue: dados },
         { provide: BibliotecaDados, useValue: { listar: vi.fn().mockResolvedValue(livros) } },
         { provide: JogadoresDados, useValue: { listar: vi.fn().mockResolvedValue([]) } },
+        { provide: ElementosDados, useValue: { listar: elementos } },
+        { provide: PropostasDados, useValue: propostas },
         { provide: RegrasDaCasaDados, useValue: { listar: vi.fn().mockResolvedValue(respostaDeRegras()) } },
       ],
     });
@@ -77,7 +86,11 @@ describe('Campanha', () => {
     expect(tela.querySelector('h1 b')).toBeNull();
     expect(campo(tela, 'Ambientação').value).toBe('Cidade grande');
     expect(campo(tela, 'Anotações').value).toBe('O padre mente.');
-    expect(tela.querySelector('a.botao')!.getAttribute('href')).toBe('/consulta?campanha=campanha-1');
+    const links = [...tela.querySelectorAll('.acoes-da-pagina a')].map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+    expect(links).toEqual([
+      ['Preparar com a IA', '/campanhas/campanha-1/preparacao'],
+      ['Consultar nesta campanha', '/consulta?campanha=campanha-1'],
+    ]);
   });
 
   it('salva os dados com a versão lida', async () => {
@@ -166,5 +179,40 @@ describe('Campanha', () => {
     const fixture = await renderizar(new HttpErrorResponse({ status: 404 }));
 
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Campanha não encontrada.');
+  });
+
+  function proposta(tipo: PropostaResposta['tipo']): PropostaResposta {
+    return { id: 'p1', conversaId: null, tipo, tipoDoElemento: null, nome: null, texto: 'Mais história.', criadaEm: '', versao: 1 };
+  }
+
+  async function aprovarPrimeira(fixture: Awaited<ReturnType<typeof renderizar>>) {
+    const tela = fixture.nativeElement as HTMLElement;
+    tela.querySelector<HTMLButtonElement>('app-propostas .proposta button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  it('proposta de elemento aprovada recarrega os elementos, não a campanha', async () => {
+    const fixture = await renderizar(campanhaDeTeste(), [{ ...proposta('NovoElemento'), tipoDoElemento: 'Pnj', nome: 'Ruth' }]);
+
+    await aprovarPrimeira(fixture);
+
+    expect(elementos).toHaveBeenCalledTimes(2);
+    expect(dados.obter).toHaveBeenCalledTimes(1);
+  });
+
+  it('acréscimo aprovado recarrega a campanha; com alterações não salvas, só avisa', async () => {
+    const limpa = await renderizar(campanhaDeTeste(), [proposta('AcrescimoNaHistoriaTroncal')]);
+    await aprovarPrimeira(limpa);
+    expect(dados.obter).toHaveBeenCalledTimes(2);
+
+    TestBed.resetTestingModule();
+    const suja = await renderizar(campanhaDeTeste(), [proposta('AcrescimoNaAmbientacao')]);
+    digitar(suja.nativeElement, 'Ambientação', 'Texto ainda não salvo');
+    await aprovarPrimeira(suja);
+
+    expect(dados.obter).toHaveBeenCalledTimes(1);
+    expect(campo(suja.nativeElement, 'Ambientação').value).toBe('Texto ainda não salvo');
+    expect((suja.nativeElement as HTMLElement).querySelector('[role="status"]')!.textContent).toContain('alterações não salvas');
   });
 });

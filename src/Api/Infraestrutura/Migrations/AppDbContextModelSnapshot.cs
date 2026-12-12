@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211224409_RegrasDaCasa";
+    public override string LastMigrationId => "20261212100434_Propostas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -264,6 +264,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("campanhas");
             });
 
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.ElementoDaHistoria", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AtualizadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("atualizado_em");
+
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<DateTimeOffset>("CriadoEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criado_em");
+
+                b.Property<string>("Descricao")
+                    .HasMaxLength(5000)
+                    .HasColumnType("character varying(5000)")
+                    .HasColumnName("descricao");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("nome");
+
+                b.Property<string>("Situacao")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("situacao");
+
+                b.Property<string>("Tipo")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tipo");
+
+                b.Property<uint>("Versao")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_elementos_da_historia");
+
+                b.HasIndex("CampanhaId")
+                    .HasDatabaseName("ix_elementos_da_historia_campanha_id");
+
+                b.ToTable("elementos_da_historia");
+            });
+
         modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Jogador", b =>
             {
                 b.Property<Guid>("Id")
@@ -492,6 +549,204 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("usuarios");
             });
 
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.Conversa", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AtualizadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("atualizada_em");
+
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criada_em");
+
+                b.Property<string>("Titulo")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("titulo");
+
+                b.HasKey("Id")
+                    .HasName("pk_conversas");
+
+                b.HasIndex("CampanhaId", "AtualizadaEm")
+                    .HasDatabaseName("ix_conversas_campanha_id_atualizada_em");
+
+                b.ToTable("conversas");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.FonteDaMensagem", b =>
+            {
+                b.Property<Guid>("MensagemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("mensagem_id");
+
+                b.Property<int>("Numero")
+                    .HasColumnType("integer")
+                    .HasColumnName("numero");
+
+                b.Property<bool>("Citada")
+                    .HasColumnType("boolean")
+                    .HasColumnName("citada");
+
+                b.Property<string>("Livro")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("livro");
+
+                b.Property<Guid?>("LivroId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("livro_id");
+
+                b.Property<int>("Ordem")
+                    .HasColumnType("integer")
+                    .HasColumnName("ordem");
+
+                b.Property<int>("Pagina")
+                    .HasColumnType("integer")
+                    .HasColumnName("pagina");
+
+                b.Property<string>("PaginaImpressa")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("pagina_impressa");
+
+                b.HasKey("MensagemId", "Numero")
+                    .HasName("pk_fontes_das_mensagens");
+
+                b.HasIndex("LivroId")
+                    .HasDatabaseName("ix_fontes_das_mensagens_livro_id");
+
+                b.ToTable("fontes_das_mensagens");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.MensagemDaConversa", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("ConversaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("conversa_id");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criada_em");
+
+                b.Property<string>("Papel")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("papel");
+
+                b.Property<string>("Situacao")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("situacao");
+
+                b.Property<string>("Texto")
+                    .IsRequired()
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)")
+                    .HasColumnName("texto");
+
+                b.HasKey("Id")
+                    .HasName("pk_mensagens");
+
+                b.HasIndex("ConversaId", "Id")
+                    .HasDatabaseName("ix_mensagens_conversa_id_id");
+
+                b.ToTable("mensagens");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.Proposta", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CampanhaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("campanha_id");
+
+                b.Property<Guid?>("ConversaId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("conversa_id");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("criada_em");
+
+                b.Property<DateTimeOffset?>("DecididaEm")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decidida_em");
+
+                b.Property<Guid?>("ElementoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("elemento_id");
+
+                b.Property<string>("Nome")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("nome");
+
+                b.Property<string>("Situacao")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("situacao");
+
+                b.Property<string>("Texto")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("texto");
+
+                b.Property<string>("Tipo")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("tipo");
+
+                b.Property<string>("TipoDoElemento")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tipo_do_elemento");
+
+                b.Property<uint>("Versao")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_propostas");
+
+                b.HasIndex("ConversaId")
+                    .HasDatabaseName("ix_propostas_conversa_id");
+
+                b.HasIndex("ElementoId")
+                    .HasDatabaseName("ix_propostas_elemento_id");
+
+                b.HasIndex("CampanhaId", "Situacao")
+                    .HasDatabaseName("ix_propostas_campanha_id_situacao");
+
+                b.ToTable("propostas");
+            });
+
         modelBuilder.Entity("AssistenteMestre.Api.Features.RegrasDaCasa.RegraDaCasa", b =>
             {
                 b.Property<Guid>("Id")
@@ -650,6 +905,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_campanhas_usuarios_mestre_id");
             });
 
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.ElementoDaHistoria", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_elementos_da_historia_campanhas_campanha_id");
+            });
+
         modelBuilder.Entity("AssistenteMestre.Api.Features.Campanhas.Jogador", b =>
             {
                 b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
@@ -692,6 +957,64 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_personagens_jogadores_jogador_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.Conversa", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_conversas_campanhas_campanha_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.FonteDaMensagem", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Biblioteca.Livro", null)
+                    .WithMany()
+                    .HasForeignKey("LivroId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_fontes_das_mensagens_livros_livro_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Preparacao.MensagemDaConversa", null)
+                    .WithMany()
+                    .HasForeignKey("MensagemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_fontes_das_mensagens_mensagens_mensagem_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.MensagemDaConversa", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Preparacao.Conversa", null)
+                    .WithMany()
+                    .HasForeignKey("ConversaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_mensagens_conversas_conversa_id");
+            });
+
+        modelBuilder.Entity("AssistenteMestre.Api.Features.Preparacao.Proposta", b =>
+            {
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.Campanha", null)
+                    .WithMany()
+                    .HasForeignKey("CampanhaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_propostas_campanhas_campanha_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Preparacao.Conversa", null)
+                    .WithMany()
+                    .HasForeignKey("ConversaId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_propostas_conversas_conversa_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Campanhas.ElementoDaHistoria", null)
+                    .WithMany()
+                    .HasForeignKey("ElementoId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_propostas_elementos_da_historia_elemento_id");
             });
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.RegrasDaCasa.RegraDaCasa", b =>
