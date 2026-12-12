@@ -1,6 +1,6 @@
 # Fatia 5: preparação
 
-Situação: **implementada e testada em 2026-12-12, ainda não commitada**. Plano e as dez decisões em 2026-12-11 (o autor seguiu as dez recomendações). Falta a avaliação do autor com os livros reais (roteiro no fim). O passo a passo de quem fez o quê está em [diario.md](diario.md).
+Situação: **implementada e testada em 2026-12-12, commitada e enviada no mesmo dia; o CI falhou no `dotnet restore`**, por vulnerabilidades apontadas nos pacotes de Identity 11.0.0, sem relação com o código da fatia. Plano e as dez decisões em 2026-12-11 (o autor seguiu as dez recomendações). Falta a avaliação do autor com os livros reais (roteiro no fim). O passo a passo de quem fez o quê está em [diario.md](diario.md).
 
 ## Entregue
 
@@ -98,6 +98,7 @@ A medição acima usou só material de demonstração. Roteiro para o autor repe
 
 ## Pendente
 
+- Subir a versão dos pacotes de Identity para o CI voltar a passar (falha desde a fatia 4).
 - A avaliação do autor acima.
 - Personagens com mais que o nome no contexto (por exemplo, uma linha da história), se o caso b do autor confirmar que o grupo pesa pouco.
 - Levar os nomes das recusadas ao filtro das propostas, se elas voltarem na prática.

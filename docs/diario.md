@@ -558,3 +558,15 @@ Registro honesto (erros do Claude):
 
 - Para ver os arquivos novos no diff, usei `git add -N`, que mexe no índice do git sem pedir. Desfeito na hora com `git reset`; o índice estava vazio antes, e nada se perdeu.
 - A API aberta pela prévia travou a compilação dos testes duas vezes; foi parada e reaberta.
+
+### 6. Envio (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Commit** | Autor | |
+| Conferência do diff antes do commit (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros): nada encontrado. Commit `feat:` `1056723`, sem linha de coautoria | Claude | |
+| **Enviar** | Autor | |
+| Enviado para `main` | Claude | |
+| **O CI falhou**, no `dotnet restore`, antes de compilar: o NuGet passou a apontar vulnerabilidades (uma moderada e uma alta) em `Microsoft.AspNetCore.Identity.EntityFrameworkCore` e `Microsoft.Extensions.Identity.Core` 11.0.0, e o projeto trata alertas como erro | Claude | Visto com o `gh`, depois que ele ganhou login nesta máquina. Não é falha do código da fatia: localmente, os 240 testes do .NET e os 159 do Angular passaram. A correção é subir a versão desses pacotes, ainda não feita. |
+
+Correção do registro da fatia 4: o histórico do CI mostra que as três execuções desde o commit da fatia 4 (`f175306`, `3472afe` e `1056723`) falharam pelo mesmo motivo; a última aprovada foi a da fatia 3, em 10 de dezembro. A linha "O CI passou", informada pelo autor na fatia 4, não corresponde ao que o GitHub mostra; fica como estava, e o `CLAUDE.md` foi corrigido.
