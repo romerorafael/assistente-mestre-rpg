@@ -98,7 +98,7 @@ A medição acima usou só material de demonstração. Roteiro para o autor repe
 
 ## Pendente
 
-- Atualizar o runtime do .NET no notebook e o SDK do `global.json`, afetados pelas mesmas falhas dos pacotes de Identity.
+- ~~Atualizar o runtime do .NET no notebook e o SDK do `global.json`~~: feito em 2026-12-12 (SDK 11.0.101, runtime 11.0.1 e pacotes da Microsoft em 11.0.1).
 - A avaliação do autor acima.
 - Personagens com mais que o nome no contexto (por exemplo, uma linha da história), se o caso b do autor confirmar que o grupo pesa pouco.
 - Levar os nomes das recusadas ao filtro das propostas, se elas voltarem na prática.

@@ -581,3 +581,16 @@ Correção do registro da fatia 4: o histórico do CI mostra que as três execu�
 | O runtime do ASP.NET Core 11.0.0, instalado no notebook e no CI pelo SDK 11.0.100 do `global.json`, tem as mesmas falhas. Não derruba o build; atualizar o .NET do notebook e, depois, o `global.json` fica como pendência | Claude | Instalar o .NET na máquina é decisão do autor. |
 | **Commitar e enviar** | Autor | |
 | Commit `fix:` `0f54932`, sem linha de coautoria, enviado para `main` junto com o `446579e`. **O CI passou** nos dois jobs, API (.NET) e Web (Angular): a primeira execução aprovada desde a fatia 3 | Claude | Visto pelo Claude com o `gh`. |
+
+### 8. Atualização do .NET (12 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Atualizar o .NET** (pendência da correção do CI) | Autor | |
+| A versão de correção mais recente do .NET 11 é a 11.0.1 (SDK 11.0.101), de 8 de dezembro, com correções de segurança. Instalado no notebook pelo `winget` (`Microsoft.DotNet.SDK.11`), ao lado do 11.0.100; o instalador traz os runtimes 11.0.1 | Claude | Conferido no arquivo oficial de versões do .NET. O 11.0.100 ficou instalado: desinstalar é decisão do autor, e o `global.json` já não o usa. |
+| `global.json` passou de 11.0.100 para 11.0.101 | Claude | O CI instala a versão exata do `global.json`; sem essa mudança, continuaria com o SDK e o runtime com falhas. |
+| `Microsoft.AspNetCore.OpenApi`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.Extensions.ApiDescription.Server` e `Microsoft.AspNetCore.Mvc.Testing` subiram de 11.0.0 para 11.0.1 | Claude | Não tinham aviso, mas são do mesmo lote de correções da Microsoft. Deixá-los na 11.0.0 misturaria versões de patch sem motivo. Os pacotes do Npgsql e do EFCore.NamingConventions já estão na versão mais recente. |
+| Build em Release sem avisos; nenhum pacote vulnerável, contando os transitivos; 100 testes unitários e 140 de integração passando; `openapi.json` inalterado | Claude | |
+| O `src/web/angular.json` apareceu modificado (`"analytics": false`, a telemetria do Angular CLI desligada) sem que esta etapa tenha mexido nele | Claude | Provavelmente gravado pelo próprio CLI ao responder à pergunta de telemetria. Apontado ao autor em vez de incluído sem perguntar. |
+| **Incluir o angular.json** no commit | Autor | |
+| Diff conferido (segredos, e-mail ou nome pessoal, caminhos da máquina, nomes e trechos de livros): nada encontrado. Commit `chore:`, sem linha de coautoria, enviado para `main` | Claude | |
