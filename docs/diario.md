@@ -909,3 +909,16 @@ Registro honesto (erros do Claude):
 Ainda não conferido: a compilação no CI em Linux (o auxiliar fica fora por condição no projeto da API) e a marca de OCR numa consulta na tela, com o Ollama (coberta por teste de integração).
 
 Dados descartáveis criados: a conta local `ocr-teste@exemplo.com` com dois livros de teste (o PDF montado, em português e em espanhol). A sessão do navegador saiu da conta `encerramento-teste@exemplo.com` e entrou nesta.
+
+### 5. Etapa 3: efeito do OCR na busca e documentação (13 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Começar a etapa 3** | Autor | |
+| CI das etapas 1 e 2 aprovado depois do envio; a compilação em Linux funciona sem o auxiliar | Claude | Era o ponto não conferido da etapa 2. |
+| O livro do gabarito da fatia 3 é o livro 3, o escaneado com camada de OCR antiga (identificado pelo tamanho do arquivo, sem exibir título nem nome) | Claude | Isso dá o gabarito que faltou na medição da etapa 2. |
+| Cópia do livro 3 só com as imagens escaneadas, sem a camada de texto, montada na pasta temporária. Original e cópia enviados à conta de teste local, cada um sozinho, com o mesmo título; comando de avaliação com 3 repetições | Claude | Mesmas imagens, mesmas páginas e mesmas perguntas: muda só a origem do texto. |
+| Original: 9 de 10, MRR 0,83, 16 páginas sem texto. OCR novo: 9 de 10, MRR 0,85, 22 páginas sem texto; 287 s de extração e OCR e 57 s de indexação | Claude | A busca não piora com o OCR novo. |
+| Das 6 páginas a mais sem texto, 5 tinham de 1 a 44 palavras na camada antiga; uma tinha 154, e o OCR devolveu 11 letras. Causa não investigada | Claude | Ver a imagem traria o livro ao contexto. |
+| Livro de teste e cópia do gabarito apagados depois da medição | Claude | Não deixar texto do livro duplicado no banco nem na pasta temporária. |
+| [fatia-8.md](fatia-8.md) com o entregue, os testes, a medição, os riscos e o roteiro de avaliação do autor | Claude | |
