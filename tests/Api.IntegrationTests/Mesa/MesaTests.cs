@@ -130,6 +130,31 @@ public sealed class MesaTests(ApiFactory api) : IDisposable
     }
 
     [Fact]
+    public async Task OContextoTemOResumoDaUltimaSessaoJogadaAntesDestaNaMesmaCampanha()
+    {
+        var (mestre, campanha, sessao) = await PrepararAsync();
+        using var _ = mestre;
+        var anterior = await mestre.CriarSessaoComSucessoAsync(campanha.Id, new DateOnly(2026, 12, 6));
+        await mestre.ResumirSessaoComSucessoAsync(campanha.Id, anterior, "RESUMO-ANTIGO");
+        var ultima = await mestre.CriarSessaoComSucessoAsync(campanha.Id, new DateOnly(2026, 12, 13));
+        await mestre.ResumirSessaoComSucessoAsync(campanha.Id, ultima, "RESUMO-DA-ULTIMA");
+        var futura = await mestre.CriarSessaoComSucessoAsync(campanha.Id, new DateOnly(2026, 12, 27));
+        await mestre.ResumirSessaoComSucessoAsync(campanha.Id, futura, "RESUMO-DO-FUTURO");
+        var outra = await mestre.CriarCampanhaComSucessoAsync("Outra");
+        var deOutra = await mestre.CriarSessaoComSucessoAsync(outra.Id, new DateOnly(2026, 12, 19));
+        await mestre.ResumirSessaoComSucessoAsync(outra.Id, deOutra, "RESUMO-DE-OUTRA-CAMPANHA");
+        api.Modelo.Json = TresOpcoes;
+
+        (await PedirAsync(mestre, campanha.Id, sessao.Id)).Resposta.Dispose();
+        var usuario = api.Modelo.UltimasMensagens!.Single(m => m.Papel == PapelNoChat.Usuario).Conteudo;
+
+        Assert.Contains("Última sessão jogada: 13/12/2026\n<resumo_da_ultima_sessao>\nRESUMO-DA-ULTIMA\n", usuario, StringComparison.Ordinal);
+        Assert.DoesNotContain("RESUMO-ANTIGO", usuario, StringComparison.Ordinal);
+        Assert.DoesNotContain("RESUMO-DO-FUTURO", usuario, StringComparison.Ordinal);
+        Assert.DoesNotContain("RESUMO-DE-OUTRA-CAMPANHA", usuario, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SemOpcoesValidasRespondeErroENaoGuardaNada()
     {
         var (mestre, campanha, sessao) = await PrepararAsync();

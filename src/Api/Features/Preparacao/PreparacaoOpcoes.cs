@@ -18,6 +18,9 @@ public sealed class PreparacaoOpcoes
     public int CaracteresDaHistoriaTroncal { get; set; } = 2_000;
 
     /// <summary>Soma das linhas dos elementos. Os alterados mais recentemente entram primeiro.</summary>
+    /// <summary>Resumo da última sessão encerrada (decisão 9 da fatia 7), pelo fim.</summary>
+    public int CaracteresDaUltimaSessao { get; set; } = 1_200;
+
     public int CaracteresDosElementos { get; set; } = 1_500;
 
     /// <summary>Descrição de cada elemento na linha dele.</summary>

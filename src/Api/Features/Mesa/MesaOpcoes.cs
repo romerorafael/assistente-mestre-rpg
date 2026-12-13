@@ -13,6 +13,9 @@ public sealed class MesaOpcoes
 
     public int CaracteresDaHistoriaTroncal { get; set; } = 1_000;
 
+    /// <summary>Resumo da última sessão encerrada (decisão 9 da fatia 7), pelo fim.</summary>
+    public int CaracteresDaUltimaSessao { get; set; } = 600;
+
     /// <summary>Soma das linhas dos elementos. Os alterados mais recentemente entram primeiro.</summary>
     public int CaracteresDosElementos { get; set; } = 1_500;
 

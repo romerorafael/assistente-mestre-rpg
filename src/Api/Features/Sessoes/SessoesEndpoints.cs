@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AssistenteMestre.Api.Features.Campanhas;
+using AssistenteMestre.Api.Features.Preparacao;
 using AssistenteMestre.Api.Infraestrutura;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,26 @@ public sealed record SessaoResposta(
 
 public static class SessoesEndpoints
 {
+    /// <summary>
+    /// A sessão encerrada mais recente da campanha (decisão 9 da fatia 7). Na Mesa, a da noite
+    /// fica de fora, e só contam as de data até a dela: uma sessão futura não foi jogada antes.
+    /// </summary>
+    internal static Task<UltimaSessaoParaIa?> UltimaEncerradaAsync(
+        AppDbContext db, Guid campanhaId, CancellationToken cancelamento, Sessao? antesDe = null)
+    {
+        var consulta = db.Sessoes.AsNoTracking().Where(s => s.CampanhaId == campanhaId && s.Resumo != null);
+        if (antesDe is not null)
+        {
+            consulta = consulta.Where(s => s.Id != antesDe.Id && s.Data <= antesDe.Data);
+        }
+
+        return consulta
+            .OrderByDescending(s => s.Data)
+            .ThenByDescending(s => s.CriadaEm)
+            .Select(s => new UltimaSessaoParaIa(s.Data, s.Resumo!))
+            .FirstOrDefaultAsync(cancelamento);
+    }
+
     /// <summary>Tetos contra uso acidental, não barreiras de segurança.</summary>
     public const int SessoesPorCampanha = 300;
 

@@ -356,8 +356,10 @@ public static partial class MesaEndpoints
         var regras = (await RegrasDaCasaEndpoints.AplicaveisAsync(db, mestreId, campanhaId, cancelamento))
             .Select(r => r.Texto)
             .ToArray();
+        var ultima = await SessoesEndpoints.UltimaEncerradaAsync(db, campanhaId, cancelamento, antesDe: sessao);
         return new(
-            new CampanhaDaMesa(campanha.Nome, campanha.Sistema, campanha.Edicao, campanha.Ambientacao, campanha.HistoriaTroncal, elementos),
+            new CampanhaDaMesa(
+                campanha.Nome, campanha.Sistema, campanha.Edicao, campanha.Ambientacao, campanha.HistoriaTroncal, elementos, ultima),
             new SessaoDaMesa(sessao.Data, sessao.Plano, presentes, ausentes),
             regras);
     }

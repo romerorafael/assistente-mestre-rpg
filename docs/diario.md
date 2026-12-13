@@ -767,3 +767,25 @@ Registro honesto (erros do Claude):
 - O Docker Desktop parou no meio da etapa; foi reiniciado (`docker desktop restart`) e o banco voltou saudável.
 
 Dados descartáveis criados: a conta `encerramento-teste@exemplo.com` (convite local de 1 dia), com a campanha "Encerramento (teste)", dois jogadores, dois personagens, sete elementos, a sessão de 11/12/2026 com plano e resumo fictícios e as propostas geradas. A senha fica só na pasta temporária da sessão do Claude, fora do repositório.
+
+### 4. Etapa 3: resumo no contexto e avaliação (12 e 13 de dezembro de 2026)
+
+O autor pediu para fazer o commit da etapa 2 (commit `3872055`, sem push) e depois para começar a etapa 3.
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Só o resumo da última sessão encerrada entra no contexto, num bloco próprio com a data, pelo fim e com aviso quando é cortado: até 1.200 caracteres na Preparação e 600 na Mesa | Claude | Decisão 9. O fim é onde o grupo parou. As instruções das duas passaram a dizer que o resumo é fato. |
+| Na Mesa, só conta uma sessão diferente da noite, de data até a dela e da mesma campanha | Claude | Um resumo de uma sessão futura (o mestre pode encerrar fora de ordem) não foi jogado antes. |
+| A consulta fica em `SessoesEndpoints.UltimaEncerradaAsync`, usada pelas duas features | Claude | Uma regra, um lugar. |
+| 4 testes unitários e 2 de integração novos; o auxiliar de resumir a sessão passou para o `ClienteApi`. Teste de mutação: sem o corte de data e sem o filtro de campanha, um teste falhou em cada caso. Totais: 140 unitários e 207 de integração no .NET, 205 no Angular (sem mudança no front) | Claude | |
+| Medição com a IA real, pela API, na conta descartável da etapa 2: Preparação com resumo curto 1.002 tokens no prompt e no teto 1.186; Mesa 849 e 1.112. 1.200 caracteres custam cerca de 290 tokens, e o pior caso da fatia 5 iria de 60% para cerca de 65% do contexto | Claude | Não precisou mudar o contexto. |
+| Preparação e Mesa usaram o que foi jogado (chave com Lia, padre ferido, guarda aliado) | Claude | |
+| `docs/fatia-7.md` com os resultados, os riscos e o roteiro de avaliação para o autor | Claude | |
+
+Registro honesto (erros e limites do Claude):
+
+- Um `grep` recursivo entrou em `node_modules` e travou; parei e usei a busca do editor.
+- As opções da Mesa levaram 8,7 e 7,7 s, mais que os 4 a 5 s da fatia 6. Não investiguei a causa; ficou registrado para a avaliação do autor.
+- A Preparação escreveu "Dos livros" sem trechos. O problema é anterior a esta etapa e ficou só anotado.
+
+Dados descartáveis criados: na conta `encerramento-teste@exemplo.com`, a sessão aberta de 18/12/2026 com uma rodada de Mesa, duas conversas de medição e o resumo de 11/12/2026 trocado por um texto fictício de 3.249 caracteres.

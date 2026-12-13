@@ -113,6 +113,25 @@ public sealed class ConversasTests(ApiFactory api) : IDisposable
     }
 
     [Fact]
+    public async Task AIaLeOResumoDaSessaoEncerradaMaisRecente()
+    {
+        var (mestre, campanha, _, conversa) = await PrepararAsync();
+        using var _ = mestre;
+        var antiga = await mestre.CriarSessaoComSucessoAsync(campanha.Id, new DateOnly(2026, 12, 6));
+        await mestre.ResumirSessaoComSucessoAsync(campanha.Id, antiga, "RESUMO-ANTIGO");
+        var recente = await mestre.CriarSessaoComSucessoAsync(campanha.Id, new DateOnly(2026, 12, 13));
+        await mestre.ResumirSessaoComSucessoAsync(campanha.Id, recente, "RESUMO-RECENTE");
+        await mestre.CriarSessaoComSucessoAsync(campanha.Id, new DateOnly(2026, 12, 20), "Plano sem resumo.");
+
+        (await mestre.EnviarMensagemAsync(campanha.Id, conversa.Id, "ideias para a torre")).Resposta.Dispose();
+        var usuario = api.Modelo.UltimasMensagens![^1].Conteudo;
+
+        Assert.Contains("Última sessão jogada: 13/12/2026\n<resumo_da_ultima_sessao>\nRESUMO-RECENTE\n", usuario, StringComparison.Ordinal);
+        Assert.DoesNotContain("RESUMO-ANTIGO", usuario, StringComparison.Ordinal);
+        Assert.DoesNotContain("Plano sem resumo.", usuario, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task OHistoricoVaiComoTurnosSemAsRespostasQueFalharam()
     {
         var (mestre, campanha, _, conversa) = await PrepararAsync();

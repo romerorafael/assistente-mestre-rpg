@@ -45,6 +45,26 @@ public sealed class InstrucoesDaMesaTests
     }
 
     [Fact]
+    public void ResumoDaUltimaSessaoEntraNasOpcoesENoDetalheComTetoMenor()
+    {
+        var resumo = string.Concat(Enumerable.Repeat("antes ", 200)) + "Lia ficou com a chave.";
+        var campanha = Campanha with { UltimaSessao = new UltimaSessaoParaIa(new DateOnly(2026, 12, 13), resumo) };
+
+        var opcoes = InstrucoesDaMesa.MontarOpcoes("Pedido", campanha, Sessao, [], [], Limites);
+        var detalhe = InstrucoesDaMesa.MontarDetalhe("Pedido", new OpcaoDaMesa("Na ponte", "O grupo cruza a ponte."), campanha, Sessao, [], [], Limites);
+
+        foreach (var usuario in new[] { Usuario(opcoes), Usuario(detalhe) })
+        {
+            Assert.Contains("Última sessão jogada: 13/12/2026\n<resumo_da_ultima_sessao>\n[…] ", usuario, StringComparison.Ordinal);
+            Assert.Contains("Lia ficou com a chave.\n</resumo_da_ultima_sessao>", usuario, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("o resumo da última sessão", InstrucoesDaMesa.SistemaDasOpcoes, StringComparison.Ordinal);
+        Assert.Contains("o resumo da última sessão", InstrucoesDaMesa.SistemaDoDetalhe, StringComparison.Ordinal);
+        Assert.Contains("só os últimos 600 foram enviados", Assert.Single(opcoes.Avisos), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SemPlanoNemAusentesDizIsso()
     {
         var sessao = Sessao with { Plano = null, Presentes = [], Ausentes = [] };

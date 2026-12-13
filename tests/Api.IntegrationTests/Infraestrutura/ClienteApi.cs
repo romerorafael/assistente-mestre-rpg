@@ -254,6 +254,15 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         return (await resposta.Content.ReadFromJsonAsync<SessaoResposta>(Json))!;
     }
 
+    /// <summary>Com texto, encerra a sessão; vazio, reabre.</summary>
+    public async Task<SessaoResposta> ResumirSessaoComSucessoAsync(Guid campanhaId, SessaoResposta sessao, string? resumo)
+    {
+        using var resposta = await Http.PutAsJsonAsync(
+            $"/api/campanhas/{campanhaId}/sessoes/{sessao.Id}/resumo", new ResumoDaSessao { Resumo = resumo, Versao = sessao.Versao });
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<SessaoResposta>(Json))!;
+    }
+
     public async Task<SessaoResposta[]?> ListarSessoesAsync(Guid campanhaId)
     {
         using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{campanhaId}/sessoes", UriKind.Relative));

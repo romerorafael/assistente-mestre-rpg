@@ -7,6 +7,7 @@ using System.Text;
 using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.RegrasDaCasa;
+using AssistenteMestre.Api.Features.Sessoes;
 using AssistenteMestre.Api.Infraestrutura;
 using AssistenteMestre.Api.Infraestrutura.Ia;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -418,8 +419,9 @@ public static partial class ConversasEndpoints
             .OrderBy(p => p.CriadoEm)
             .Select(p => p.Nome)
             .ToListAsync(cancelamento);
+        var ultima = await SessoesEndpoints.UltimaEncerradaAsync(db, campanhaId, cancelamento);
         return new CampanhaParaIa(
-            campanha.Nome, campanha.Sistema, campanha.Edicao, campanha.Ambientacao, campanha.HistoriaTroncal, elementos, personagens);
+            campanha.Nome, campanha.Sistema, campanha.Edicao, campanha.Ambientacao, campanha.HistoriaTroncal, elementos, personagens, ultima);
     }
 
     /// <summary>

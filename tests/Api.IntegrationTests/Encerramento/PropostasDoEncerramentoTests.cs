@@ -38,18 +38,8 @@ public sealed class PropostasDoEncerramentoTests(ApiFactory api) : IDisposable
         var padre = (await criar.Content.ReadFromJsonAsync<ElementoResposta>(ClienteApi.Json, Cancelamento))!;
         await mestre.CriarElementoComSucessoAsync(campanha.Id, "Torre", TipoDeElemento.Local);
         var sessao = await mestre.CriarSessaoComSucessoAsync(campanha.Id, null, "Cena na igreja.");
-        sessao = await ResumirAsync(mestre, campanha.Id, sessao, resumo);
+        sessao = await mestre.ResumirSessaoComSucessoAsync(campanha.Id, sessao, resumo);
         return new(mestre, campanha.Id, sessao, padre);
-    }
-
-    private static async Task<SessaoResposta> ResumirAsync(ClienteApi mestre, Guid campanhaId, SessaoResposta sessao, string? resumo)
-    {
-        using var resposta = await mestre.Http.PutAsJsonAsync(
-            $"/api/campanhas/{campanhaId}/sessoes/{sessao.Id}/resumo",
-            new ResumoDaSessao { Resumo = resumo, Versao = sessao.Versao },
-            Cancelamento);
-        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
-        return (await resposta.Content.ReadFromJsonAsync<SessaoResposta>(ClienteApi.Json, Cancelamento))!;
     }
 
     private static async Task<(HttpResponseMessage Resposta, PropostasDoEncerramento? Geradas)> GerarAsync(
