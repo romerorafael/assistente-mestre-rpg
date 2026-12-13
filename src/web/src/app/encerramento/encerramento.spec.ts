@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MensagemDaMesa, MesaResposta, SessaoResposta } from '../api/models';
+import { MensagemDaMesa, MesaResposta, PropostaResposta, SessaoResposta } from '../api/models';
 import { MesaDados } from '../mesa/mesa-dados';
+import { PropostasDados } from '../preparacao/propostas-dados';
 import { SessoesDados } from '../sessoes/sessoes-dados';
 import { Encerramento } from './encerramento';
 
@@ -50,9 +51,24 @@ function sessao(mudancas: Partial<SessaoResposta> = {}): SessaoResposta {
   };
 }
 
+const MARCAR: PropostaResposta = {
+  id: 'p1',
+  conversaId: null,
+  sessaoId: 's1',
+  tipo: 'MarcarComoOcorrido',
+  tipoDoElemento: null,
+  nome: null,
+  texto: 'O padre apareceu no mercado.',
+  elementoId: 'e1',
+  nomeDoElemento: 'Padre Anselmo',
+  criadaEm: '',
+  versao: 1,
+};
+
 describe('Encerramento', () => {
   let sessoes: Record<'obter' | 'resumir', ReturnType<typeof vi.fn>>;
   let mesas: { obter: ReturnType<typeof vi.fn> };
+  let propostas: Record<'listar' | 'gerarDoEncerramento' | 'aprovar' | 'recusar', ReturnType<typeof vi.fn>>;
 
   async function renderizar(lida: SessaoResposta = sessao(), mesa: MesaResposta = MESA) {
     sessoes = {
@@ -62,12 +78,19 @@ describe('Encerramento', () => {
       ),
     };
     mesas = { obter: vi.fn().mockResolvedValue(mesa) };
+    propostas = {
+      listar: vi.fn().mockResolvedValue([]),
+      gerarDoEncerramento: vi.fn().mockResolvedValue({ propostas: [MARCAR], descartadas: 0, avisos: [] }),
+      aprovar: vi.fn().mockResolvedValue({ elementoId: 'e1' }),
+      recusar: vi.fn().mockResolvedValue(undefined),
+    };
     TestBed.configureTestingModule({
       imports: [Encerramento],
       providers: [
         provideRouter([]),
         { provide: SessoesDados, useValue: sessoes },
         { provide: MesaDados, useValue: mesas },
+        { provide: PropostasDados, useValue: propostas },
       ],
     });
     const fixture = TestBed.createComponent(Encerramento);
@@ -183,6 +206,72 @@ describe('Encerramento', () => {
 
     expect(tela.querySelector('[role="alert"]')!.textContent).toBe('Sessão não encontrada.');
     expect(tela.querySelector('form')).toBeNull();
+  });
+
+  describe('propostas', () => {
+    function gerar(tela: HTMLElement): HTMLButtonElement | undefined {
+      return [...tela.querySelectorAll('button')].find((b) => b.textContent!.trim().startsWith('Gerar propostas'));
+    }
+
+    it('só a sessão encerrada oferece gerar propostas', async () => {
+      const aberta = (await renderizar()).nativeElement as HTMLElement;
+      expect(gerar(aberta)).toBeUndefined();
+      expect(aberta.querySelector('app-propostas')).toBeNull();
+
+      TestBed.resetTestingModule();
+      const fechada = (await renderizar(sessao({ resumo: 'Já resumida.' }))).nativeElement as HTMLElement;
+      expect(gerar(fechada)).toBeTruthy();
+      expect(fechada.querySelector('app-propostas')).not.toBeNull();
+    });
+
+    it('encerrar a sessão já mostra o botão de gerar', async () => {
+      const fixture = await renderizar();
+      const tela = fixture.nativeElement as HTMLElement;
+
+      digitar(campo(tela), 'O padre apareceu.');
+      enviar(tela);
+      await fixture.whenStable();
+
+      expect(gerar(tela)).toBeTruthy();
+    });
+
+    it('gera, conta o que veio e o que foi ignorado, mostra os avisos e recarrega só as da sessão', async () => {
+      const fixture = await renderizar(sessao({ resumo: 'Já resumida.' }));
+      const tela = fixture.nativeElement as HTMLElement;
+      propostas.gerarDoEncerramento.mockResolvedValue({
+        propostas: [MARCAR],
+        descartadas: 2,
+        avisos: ['3 elementos ficaram fora da lista enviada à IA.'],
+      });
+      propostas.listar.mockResolvedValue([MARCAR, { ...MARCAR, id: 'p9', sessaoId: 'outra', nomeDoElemento: 'De outra sessão' }]);
+
+      gerar(tela)!.click();
+      await fixture.whenStable();
+
+      expect(propostas.gerarDoEncerramento).toHaveBeenCalledWith('c1', 's1');
+      expect(tela.querySelector('[role="status"]')!.textContent).toBe(
+        '1 proposta nova, logo abaixo. 2 sugestões foram ignoradas por repetir o que já existe ou fugir do formato.',
+      );
+      expect(tela.querySelector('.aviso')!.textContent).toBe('3 elementos ficaram fora da lista enviada à IA.');
+      expect(propostas.listar).toHaveBeenCalledTimes(2);
+      expect([...tela.querySelectorAll('.tipo-da-proposta')].map((e) => e.textContent!.trim())).toEqual([
+        'Marcar como ocorrido: Padre Anselmo',
+      ]);
+    });
+
+    it('falha ao gerar aparece na seção', async () => {
+      const fixture = await renderizar(sessao({ resumo: 'Já resumida.' }));
+      const tela = fixture.nativeElement as HTMLElement;
+      propostas.gerarDoEncerramento.mockRejectedValue(
+        new HttpErrorResponse({ status: 503, error: { title: 'A IA local não respondeu.' } }),
+      );
+
+      gerar(tela)!.click();
+      await fixture.whenStable();
+
+      expect(tela.querySelector('[role="alert"]')!.textContent).toBe('A IA local não respondeu.');
+      expect(gerar(tela)!.disabled).toBe(false);
+    });
   });
 
   async function renderizarComErro() {

@@ -11,10 +11,13 @@ describe('Propostas', () => {
     return {
       id: 'p1',
       conversaId: 'v1',
+      sessaoId: null,
       tipo: 'NovoElemento',
       tipoDoElemento: 'Pnj',
       nome: 'Velha Ruth',
       texto: 'Vigia a ponte.',
+      elementoId: null,
+      nomeDoElemento: null,
       criadaEm: '',
       versao: 3,
       ...mudancas,
@@ -147,5 +150,70 @@ describe('Propostas', () => {
   it('rótulos dos tipos', () => {
     expect(rotuloDaProposta(proposta({ tipoDoElemento: 'Faccao' }))).toBe('Novo elemento: Facção');
     expect(rotuloDaProposta(proposta({ tipo: 'AcrescimoNaAmbientacao' }))).toBe('Acréscimo à ambientação');
+  });
+
+  describe('do encerramento', () => {
+    const MARCAR = proposta({
+      id: 'p3', conversaId: null, sessaoId: 's1', tipo: 'MarcarComoOcorrido', tipoDoElemento: null, nome: null,
+      texto: 'O padre apareceu no mercado.', elementoId: 'e1', nomeDoElemento: '<i>Padre</i> Anselmo',
+    });
+    const ACRESCENTAR = proposta({
+      id: 'p4', conversaId: null, sessaoId: 's1', tipo: 'AcrescimoNoElemento', tipoDoElemento: null, nome: null,
+      texto: 'Virou aliado.', elementoId: 'e1', nomeDoElemento: 'Padre Anselmo',
+    });
+    const NOVO = proposta({ id: 'p5', conversaId: null, sessaoId: 's1', tipo: 'NovoElementoOcorrido', nome: 'Guarda Nunes' });
+    const DE_OUTRA_SESSAO = proposta({ id: 'p6', conversaId: null, sessaoId: 's2', tipo: 'NovoElementoOcorrido', nome: 'Outro' });
+
+    it('rótulos mostram o elemento afetado, ou que ele foi excluído', () => {
+      expect(rotuloDaProposta(MARCAR)).toBe('Marcar como ocorrido: <i>Padre</i> Anselmo');
+      expect(rotuloDaProposta(ACRESCENTAR)).toBe('Acréscimo em Padre Anselmo');
+      expect(rotuloDaProposta({ ...ACRESCENTAR, elementoId: null, nomeDoElemento: null })).toBe('Acréscimo em elemento excluído');
+      expect(rotuloDaProposta(NOVO)).toBe('Novo elemento, já ocorrido: PNJ');
+    });
+
+    it('com a sessão, mostra só as dela, e o nome do elemento como texto', async () => {
+      dados = {
+        listar: vi.fn().mockResolvedValue([RUTH, MARCAR, NOVO, DE_OUTRA_SESSAO]),
+        aprovar: vi.fn().mockResolvedValue({ elementoId: null }),
+        recusar: vi.fn().mockResolvedValue(undefined),
+      };
+      TestBed.configureTestingModule({ imports: [Propostas], providers: [{ provide: PropostasDados, useValue: dados }] });
+      const fixture = TestBed.createComponent(Propostas);
+      fixture.componentRef.setInput('campanhaId', 'c1');
+      fixture.componentRef.setInput('sessaoId', 's1');
+      await fixture.whenStable();
+      const tela = fixture.nativeElement as HTMLElement;
+
+      expect([...tela.querySelectorAll('.proposta h3, .proposta .tipo-da-proposta')].map((e) => e.textContent!.trim())).toEqual([
+        'Marcar como ocorrido: <i>Padre</i> Anselmo',
+        'Novo elemento, já ocorrido: PNJ',
+        'Guarda Nunes',
+      ]);
+      expect(tela.querySelector('i')).toBeNull();
+    });
+
+    it('marcar como ocorrido não tem edição; acréscimo no elemento edita só o texto', async () => {
+      const fixture = await renderizar([MARCAR, ACRESCENTAR]);
+      const [marcar, acrescentar] = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.proposta')];
+      expect(botao(marcar, 'Editar')).toBeUndefined();
+
+      botao(acrescentar, 'Editar').click();
+      await fixture.whenStable();
+
+      expect(acrescentar.querySelector('select')).toBeNull();
+      expect(acrescentar.querySelector('input[type="text"]')).toBeNull();
+      expect(acrescentar.querySelector('label')!.textContent).toContain('Texto a acrescentar');
+    });
+
+    it('novo elemento já ocorrido edita tipo e nome, como o da preparação', async () => {
+      const fixture = await renderizar([NOVO]);
+      const tela = fixture.nativeElement as HTMLElement;
+
+      botao(tela, 'Editar').click();
+      await fixture.whenStable();
+
+      expect(tela.querySelector('.proposta select')).not.toBeNull();
+      expect(tela.querySelector<HTMLInputElement>('.proposta input[type="text"]')!.value).toBe('Guarda Nunes');
+    });
   });
 });

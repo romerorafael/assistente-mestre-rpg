@@ -2,12 +2,19 @@ using AssistenteMestre.Api.Features.Campanhas;
 
 namespace AssistenteMestre.Api.Features.Preparacao;
 
-/// <summary>Só criar e acrescentar: a IA não altera nem apaga o que existe (ADR 0015).</summary>
+/// <summary>
+/// Os três primeiros vêm da preparação, onde a IA só cria e acrescenta (ADR 0015). Os outros
+/// três só vêm do encerramento, a partir do resumo do que foi jogado (ADR 0017): ainda sem apagar
+/// nem reescrever nada.
+/// </summary>
 public enum TipoDeProposta
 {
     NovoElemento,
     AcrescimoNaAmbientacao,
     AcrescimoNaHistoriaTroncal,
+    NovoElementoOcorrido,
+    MarcarComoOcorrido,
+    AcrescimoNoElemento,
 }
 
 public enum SituacaoDaProposta
@@ -29,12 +36,15 @@ public sealed class Proposta
     public Guid Id { get; private set; }
     public Guid CampanhaId { get; private set; }
 
-    /// <summary>Fica nula quando a conversa é excluída: a proposta continua valendo.</summary>
+    /// <summary>Conversa de origem, na preparação. Fica nula quando a conversa é excluída: a proposta continua valendo.</summary>
     public Guid? ConversaId { get; private set; }
+
+    /// <summary>Sessão de origem, no encerramento (ADR 0017). Também fica nula quando a sessão é excluída.</summary>
+    public Guid? SessaoId { get; private set; }
 
     public TipoDeProposta Tipo { get; private set; }
 
-    /// <summary>Só em novo elemento.</summary>
+    /// <summary>Só nos tipos que criam elemento.</summary>
     public TipoDeElemento? TipoDoElemento { get; private set; }
 
     public string? Nome { get; private set; }
@@ -43,8 +53,15 @@ public sealed class Proposta
     public DateTimeOffset CriadaEm { get; private set; }
     public DateTimeOffset? DecididaEm { get; private set; }
 
-    /// <summary>Elemento criado ao aprovar.</summary>
+    /// <summary>
+    /// Elemento criado ao aprovar, ou o elemento que a proposta marca ou completa (desde a
+    /// criação). Fica nulo se o elemento for excluído.
+    /// </summary>
     public Guid? ElementoId { get; private set; }
+
+    public bool CriaElemento => Tipo is TipoDeProposta.NovoElemento or TipoDeProposta.NovoElementoOcorrido;
+
+    public bool AlteraElemento => Tipo is TipoDeProposta.MarcarComoOcorrido or TipoDeProposta.AcrescimoNoElemento;
 
     /// <summary>xmin: duas abas não aprovam a mesma proposta duas vezes.</summary>
     public uint Versao { get; private set; }
@@ -69,9 +86,44 @@ public sealed class Proposta
             CriadaEm = agora,
         };
 
+    /// <param name="elementoId">O elemento existente que a proposta marca ou completa, já conferido.</param>
+    public static Proposta CriarDoEncerramento(
+        Guid campanhaId,
+        Guid sessaoId,
+        TipoDeProposta tipo,
+        TipoDeElemento? tipoDoElemento,
+        string? nome,
+        string texto,
+        Guid? elementoId,
+        DateTimeOffset agora)
+    {
+        var proposta = new Proposta
+        {
+            Id = Guid.CreateVersion7(agora),
+            CampanhaId = campanhaId,
+            SessaoId = sessaoId,
+            Tipo = tipo,
+            Texto = texto.Trim(),
+            Situacao = SituacaoDaProposta.Pendente,
+            CriadaEm = agora,
+        };
+        if (proposta.CriaElemento)
+        {
+            proposta.TipoDoElemento = tipoDoElemento;
+            proposta.Nome = nome?.Trim();
+        }
+
+        if (proposta.AlteraElemento)
+        {
+            proposta.ElementoId = elementoId;
+        }
+
+        return proposta;
+    }
+
     public void Aprovar(TipoDeElemento? tipoDoElemento, string? nome, string texto, Guid? elementoId, DateTimeOffset agora)
     {
-        if (Tipo == TipoDeProposta.NovoElemento)
+        if (CriaElemento)
         {
             TipoDoElemento = tipoDoElemento;
             Nome = nome?.Trim();

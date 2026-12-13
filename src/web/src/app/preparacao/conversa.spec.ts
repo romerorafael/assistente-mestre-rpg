@@ -189,7 +189,8 @@ describe('Conversa', () => {
   it('gera propostas, diz quantas vieram e recarrega a lista', async () => {
     const fixture = await renderizar(conversa({ mensagens: [mensagem({}), mensagem({ id: 'm2', papel: 'Assistente', texto: 'Ideia' })] }));
     const nova = {
-      id: 'p1', conversaId: 'v1', tipo: 'NovoElemento' as const, tipoDoElemento: 'Pnj' as const, nome: 'Velha Ruth', texto: 'Vigia.', criadaEm: '', versao: 1,
+      id: 'p1', conversaId: 'v1', sessaoId: null, tipo: 'NovoElemento' as const, tipoDoElemento: 'Pnj' as const, nome: 'Velha Ruth', texto: 'Vigia.',
+      elementoId: null, nomeDoElemento: null, criadaEm: '', versao: 1,
     };
     propostas.gerar.mockResolvedValue({ propostas: [nova], descartadas: 2 });
     propostas.listar.mockResolvedValue([nova]);

@@ -182,7 +182,19 @@ describe('Campanha', () => {
   });
 
   function proposta(tipo: PropostaResposta['tipo']): PropostaResposta {
-    return { id: 'p1', conversaId: null, tipo, tipoDoElemento: null, nome: null, texto: 'Mais história.', criadaEm: '', versao: 1 };
+    return {
+      id: 'p1',
+      conversaId: null,
+      sessaoId: null,
+      tipo,
+      tipoDoElemento: null,
+      nome: null,
+      texto: 'Mais história.',
+      elementoId: null,
+      nomeDoElemento: null,
+      criadaEm: '',
+      versao: 1,
+    };
   }
 
   async function aprovarPrimeira(fixture: Awaited<ReturnType<typeof renderizar>>) {

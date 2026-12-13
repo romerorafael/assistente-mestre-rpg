@@ -79,6 +79,30 @@ public sealed class ElementoDaHistoria
         AtualizadoEm = agora;
     }
 
+    /// <summary>Encerramento (ADR 0017): o que foi jogado deixa de ser planejado.</summary>
+    public void MarcarComoOcorrido(DateTimeOffset agora)
+    {
+        Situacao = SituacaoDoElemento.Ocorrido;
+        AtualizadoEm = agora;
+    }
+
+    /// <summary>
+    /// Acrescenta um parágrafo ao fim da descrição, sem mexer no que o mestre escreveu (ADR 0017).
+    /// Falso, sem mudar nada, se passar do limite.
+    /// </summary>
+    public bool AcrescentarNaDescricao(string texto, DateTimeOffset agora)
+    {
+        var novo = string.IsNullOrEmpty(Descricao) ? texto.Trim() : $"{Descricao}\n\n{texto.Trim()}";
+        if (novo.Length > TamanhoMaximoDescricao)
+        {
+            return false;
+        }
+
+        Descricao = novo;
+        AtualizadoEm = agora;
+        return true;
+    }
+
     public void Alterar(DadosDoElemento dados, DateTimeOffset agora)
     {
         Tipo = dados.Tipo;

@@ -738,3 +738,32 @@ Registro honesto (erros do Claude):
 - A primeira tentativa de teste de mutação usou `if (false)`, que não compila por código inalcançável; troquei por uma condição que nunca vale.
 
 Dados descartáveis criados: na campanha "Avaliação dos casos a e b" da conta `propostas-teste@exemplo.com`, a sessão de 05/12/2026 ("Sessão passada de teste."), o resumo fictício da sessão de 19/12/2026 e uma ficha fictícia no PNJ "Padre Anselmo".
+
+### 3. Etapa 2: propostas a partir do resumo (12 de dezembro de 2026)
+
+O autor pediu para começar a etapa 2.
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Três tipos novos de proposta (ADR 0017): novo elemento já ocorrido, marcar como ocorrido e acréscimo no elemento. A proposta ganhou `sessao_id` (migration `PropostasDoEncerramento`, com a sessão excluída a proposta fica, sem a sessão) | Claude | Decisões 4 e 5. Nada é apagado nem reescrito: o acréscimo entra no fim da descrição. |
+| `POST .../sessoes/{id}/propostas`: só com a sessão encerrada (409 sem resumo), filtrando mestre e campanha. O prompt leva a história troncal (fim, até 800 caracteres), a lista numerada de elementos ([E1], [E2]...; os citados no resumo primeiro, até 2.500 caracteres, sem ficha nem anotações), quem esteve e quem faltou, o plano e o resumo, tudo como dado | Claude | A IA aponta o elemento pelo número da lista; a API traduz e confere. Nome ou id inventado não chega ao banco. |
+| A leitura descarta: número fora da lista, "ocorreu" num elemento já ocorrido, acréscimo que não cabe nos 5.000 caracteres, nome repetido, a mesma mudança já pendente e mais de um acréscimo à história troncal por pedido | Claude | O mestre vê quantas foram descartadas. |
+| Na aprovação, a API confere de novo: elemento excluído e acréscimo que deixou de caber dão 409, e a proposta fica pendente | Claude | Entre gerar e aprovar o mestre pode ter mudado o elemento. |
+| Na página de encerramento, com a sessão encerrada: "Gerar propostas" com os segundos de espera, o resultado com as descartadas e os avisos, e a lista só com as propostas desta sessão. O rótulo traz o elemento afetado ("Marcar como ocorrido: Padre Anselmo"); marcar não tem "Editar" | Claude | Conferir o elemento é o que mais importa nesses tipos. |
+| 22 testes unitários e 10 de integração novos; 8 do Angular. Teste de mutação: sem o filtro da sessão pela campanha e aceitando "ocorreu" em qualquer elemento, um teste falhou em cada caso. Totais: 136 unitários e 205 de integração no .NET, 205 no Angular; `ng build` sem erros | Claude | |
+| Navegador com a IA real, numa conta descartável nova (`encerramento-teste@exemplo.com`) e uma campanha fictícia com 7 elementos, em que o resumo contradiz o plano (o grupo foi ao shopping, não à igreja). Três pedidos: 17,1 s com o modelo frio, depois 8,1 e 9,7 s; cerca de 1.020 tokens no prompt e 310 a 330 na resposta, de 6.144. Formato sempre certo; aprovação do acréscimo conferida na descrição; recusa; celular sem rolagem lateral; nenhum erro no console | Claude | Bem abaixo do contexto. |
+
+Qualidade, com o modelo de 4B (o autor avalia com a campanha real):
+
+- Acertos: o guarda que só existia no resumo veio como novo elemento já ocorrido, o acréscimo no padre foi certo e o segundo pedido não repetiu as pendentes.
+- Erros: propôs marcar como ocorrida a igreja, justificando justamente que ela não foi visitada; inventou detalhes no texto do guarda ("ferido", "curando") e disse que ele protege a nascente; não propôs marcar o padre nem o shopping como ocorridos. A justificativa aparece para o mestre, e nada muda sem a aprovação dele.
+- Depois de aprovado, o mesmo acréscimo no padre voltou a ser proposto. A causa estava no prompt: a descrição ia cortada nos primeiros 160 caracteres, e o acréscimo fica no fim. Passei a mandar o começo e o fim da descrição (com teste unitário), mas no pedido seguinte a IA repetiu o acréscimo assim mesmo. A API não tem como reconhecer um texto parecido com outro; fica para a avaliação do autor decidir se vale tratar.
+
+Registro honesto (erros do Claude):
+
+- O corte da descrição só no começo foi decisão minha nesta etapa e escondia da IA os acréscimos aprovados; corrigido, sem resolver a repetição.
+- Errei a contagem do texto esperado no teste do corte; o teste falhou e corrigi o esperado, não o código.
+- Para montar a campanha de teste pela API, o `curl` no Git Bash mandou os acentos na página de código do Windows e a API recusou o JSON; passei a enviar o corpo por arquivo UTF-8. Uma campanha de depuração foi criada e excluída.
+- O Docker Desktop parou no meio da etapa; foi reiniciado (`docker desktop restart`) e o banco voltou saudável.
+
+Dados descartáveis criados: a conta `encerramento-teste@exemplo.com` (convite local de 1 dia), com a campanha "Encerramento (teste)", dois jogadores, dois personagens, sete elementos, a sessão de 11/12/2026 com plano e resumo fictícios e as propostas geradas. A senha fica só na pasta temporária da sessão do Claude, fora do repositório.

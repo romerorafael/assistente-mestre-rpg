@@ -2346,6 +2346,49 @@
           }
         }
       }
+    },
+    "/api/campanhas/{campanhaId}/sessoes/{sessaoId}/propostas": {
+      "post": {
+        "tags": [
+          "Encerramento"
+        ],
+        "summary": "Pede à IA propostas a partir do resumo da sessão (ADR 0017). Nada muda na campanha.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostasDoEncerramento"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3695,10 +3738,13 @@
         "required": [
           "id",
           "conversaId",
+          "sessaoId",
           "tipo",
           "tipoDoElemento",
           "nome",
           "texto",
+          "elementoId",
+          "nomeDoElemento",
           "criadaEm",
           "versao"
         ],
@@ -3709,6 +3755,13 @@
             "format": "uuid"
           },
           "conversaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sessaoId": {
             "type": [
               "null",
               "string"
@@ -3737,6 +3790,19 @@
           "texto": {
             "type": "string"
           },
+          "elementoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nomeDoElemento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "criadaEm": {
             "type": "string",
             "format": "date-time"
@@ -3744,6 +3810,32 @@
           "versao": {
             "type": "integer",
             "format": "uint32"
+          }
+        }
+      },
+      "PropostasDoEncerramento": {
+        "required": [
+          "propostas",
+          "descartadas",
+          "avisos"
+        ],
+        "type": "object",
+        "properties": {
+          "propostas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PropostaResposta"
+            }
+          },
+          "descartadas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3964,7 +4056,10 @@
         "enum": [
           "NovoElemento",
           "AcrescimoNaAmbientacao",
-          "AcrescimoNaHistoriaTroncal"
+          "AcrescimoNaHistoriaTroncal",
+          "NovoElementoOcorrido",
+          "MarcarComoOcorrido",
+          "AcrescimoNoElemento"
         ]
       },
       "TituloDaConversa": {
@@ -4049,6 +4144,9 @@
     },
     {
       "name": "Elementos da história"
+    },
+    {
+      "name": "Encerramento"
     },
     {
       "name": "Jogadores e personagens"

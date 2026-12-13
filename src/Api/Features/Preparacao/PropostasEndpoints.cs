@@ -10,13 +10,20 @@ using Microsoft.Extensions.Options;
 
 namespace AssistenteMestre.Api.Features.Preparacao;
 
+/// <summary>
+/// <see cref="NomeDoElemento"/> é o nome atual do elemento que a proposta marca ou completa
+/// (ADR 0017): a tela mostra a quem a IA ligou a mudança, para o mestre conferir.
+/// </summary>
 public sealed record PropostaResposta(
     Guid Id,
     Guid? ConversaId,
+    Guid? SessaoId,
     TipoDeProposta Tipo,
     TipoDeElemento? TipoDoElemento,
     string? Nome,
     string Texto,
+    Guid? ElementoId,
+    string? NomeDoElemento,
     DateTimeOffset CriadaEm,
     uint Versao);
 
@@ -132,7 +139,7 @@ public static class PropostasEndpoints
             .ToList();
         db.Propostas.AddRange(novas);
         await db.SaveChangesAsync(cancelamento);
-        return TypedResults.Ok(new PropostasGeradas(novas.Select(Resposta).ToArray(), leitura.Descartadas));
+        return TypedResults.Ok(new PropostasGeradas(novas.Select(p => Resposta(p, null)).ToArray(), leitura.Descartadas));
     }
 
     private static async Task<Results<Ok<PropostaResposta[]>, NotFound>> ListarAsync(
@@ -147,7 +154,8 @@ public static class PropostasEndpoints
             .Where(p => p.CampanhaId == campanhaId && p.Situacao == SituacaoDaProposta.Pendente)
             .OrderBy(p => p.Id)
             .ToListAsync(cancelamento);
-        return TypedResults.Ok(propostas.Select(Resposta).ToArray());
+        var nomes = await NomesDosElementosAsync(db, campanhaId, propostas, cancelamento);
+        return TypedResults.Ok(propostas.Select(p => Resposta(p, nomes)).ToArray());
     }
 
     /// <summary>
@@ -182,7 +190,7 @@ public static class PropostasEndpoints
         db.Entry(proposta).Property(p => p.Versao).OriginalValue = requisicao.Versao;
         var agora = relogio.GetUtcNow();
         Guid? elementoId = null;
-        if (proposta.Tipo == TipoDeProposta.NovoElemento)
+        if (proposta.CriaElemento)
         {
             if (string.IsNullOrWhiteSpace(requisicao.Nome))
             {
@@ -200,9 +208,35 @@ public static class PropostasEndpoints
                 Tipo = requisicao.TipoDoElemento ?? proposta.TipoDoElemento ?? TipoDeElemento.Outro,
                 Nome = requisicao.Nome,
                 Descricao = requisicao.Texto,
-                Situacao = SituacaoDoElemento.Planejado, // regra 8: o que a IA sugere ainda não aconteceu
+                // Regra 8: o que a preparação sugere ainda não aconteceu. No encerramento, o elemento
+                // saiu do resumo do que foi jogado (ADR 0017).
+                Situacao = proposta.Tipo == TipoDeProposta.NovoElementoOcorrido ? SituacaoDoElemento.Ocorrido : SituacaoDoElemento.Planejado,
             }, agora);
             db.ElementosDaHistoria.Add(elemento);
+            elementoId = elemento.Id;
+        }
+        else if (proposta.AlteraElemento)
+        {
+            // O elemento vem rastreado: se o mestre o alterou em outra aba depois da leitura, o
+            // xmin dele também vai no UPDATE, e o SaveChanges dá 409 sem mudar nada.
+            var elemento = proposta.ElementoId is { } alvo
+                ? await db.ElementosDaHistoria.SingleOrDefaultAsync(e => e.Id == alvo && e.CampanhaId == campanhaId, cancelamento)
+                : null;
+            if (elemento is null)
+            {
+                return Conflito("O elemento desta proposta foi excluído. Recuse a proposta.");
+            }
+
+            if (proposta.Tipo == TipoDeProposta.MarcarComoOcorrido)
+            {
+                elemento.MarcarComoOcorrido(agora);
+            }
+            else if (!elemento.AcrescentarNaDescricao(requisicao.Texto, agora))
+            {
+                return Conflito(
+                    $"O texto passaria do limite da descrição do elemento ({ElementoDaHistoria.TamanhoMaximoDescricao:N0} caracteres). Encurte o acréscimo ou a descrição.");
+            }
+
             elementoId = elemento.Id;
         }
         else
@@ -254,8 +288,31 @@ public static class PropostasEndpoints
         return existe ? Conflito("Esta proposta já foi decidida.") : TypedResults.NotFound();
     }
 
-    private static PropostaResposta Resposta(Proposta p) =>
-        new(p.Id, p.ConversaId, p.Tipo, p.TipoDoElemento, p.Nome, p.Texto, p.CriadaEm, p.Versao);
+    /// <summary>Nome atual dos elementos que as propostas marcam ou completam.</summary>
+    public static async Task<Dictionary<Guid, string>> NomesDosElementosAsync(
+        AppDbContext db, Guid campanhaId, IEnumerable<Proposta> propostas, CancellationToken cancelamento)
+    {
+        var ids = propostas.Where(p => p.AlteraElemento && p.ElementoId != null).Select(p => p.ElementoId!.Value).Distinct().ToArray();
+        return ids.Length == 0
+            ? []
+            : await db.ElementosDaHistoria.AsNoTracking()
+                .Where(e => e.CampanhaId == campanhaId && ids.Contains(e.Id))
+                .ToDictionaryAsync(e => e.Id, e => e.Nome, cancelamento);
+    }
+
+    public static PropostaResposta Resposta(Proposta p, IReadOnlyDictionary<Guid, string>? nomes) =>
+        new(
+            p.Id,
+            p.ConversaId,
+            p.SessaoId,
+            p.Tipo,
+            p.TipoDoElemento,
+            p.Nome,
+            p.Texto,
+            p.ElementoId,
+            p.AlteraElemento && p.ElementoId is { } id && nomes?.GetValueOrDefault(id) is { } nome ? nome : null,
+            p.CriadaEm,
+            p.Versao);
 
     private static ProblemHttpResult Conflito(string mensagem) =>
         TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: mensagem);

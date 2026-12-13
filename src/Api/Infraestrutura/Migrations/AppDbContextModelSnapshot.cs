@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212123256_Encerramento";
+    public override string LastMigrationId => "20261212171055_PropostasDoEncerramento";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -737,6 +737,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("nome");
 
+                b.Property<Guid?>("SessaoId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sessao_id");
+
                 b.Property<string>("Situacao")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -774,6 +778,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ElementoId")
                     .HasDatabaseName("ix_propostas_elemento_id");
+
+                b.HasIndex("SessaoId")
+                    .HasDatabaseName("ix_propostas_sessao_id");
 
                 b.HasIndex("CampanhaId", "Situacao")
                     .HasDatabaseName("ix_propostas_campanha_id_situacao");
@@ -1128,6 +1135,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ElementoId")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_propostas_elementos_da_historia_elemento_id");
+
+                b.HasOne("AssistenteMestre.Api.Features.Sessoes.Sessao", null)
+                    .WithMany()
+                    .HasForeignKey("SessaoId")
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("fk_propostas_sessoes_sessao_id");
             });
 
         modelBuilder.Entity("AssistenteMestre.Api.Features.RegrasDaCasa.RegraDaCasa", b =>

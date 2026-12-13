@@ -1,4 +1,4 @@
-import { Component, inject, input, output, resource, signal } from '@angular/core';
+import { Component, computed, inject, input, output, resource, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, required, schema } from '@angular/forms/signals';
 import { PropostaResposta } from '../api/models';
 import { TIPOS_DE_ELEMENTO } from '../campanhas/elementos-dados';
@@ -8,6 +8,7 @@ import {
   EdicaoDaProposta,
   LIMITES_DA_PROPOSTA,
   PropostasDados,
+  criaElemento,
   edicaoDaProposta,
   rotuloDaProposta,
 } from './propostas-dados';
@@ -23,8 +24,9 @@ const validarProposta = schema<EdicaoDaProposta>((campo) => {
 });
 
 /**
- * Propostas pendentes da campanha (ADR 0012 e 0015). Nada muda na campanha até o mestre aprovar;
- * ele pode editar antes. Aparece na página da campanha e na conversa de preparação.
+ * Propostas pendentes da campanha (ADR 0012, 0015 e 0017). Nada muda na campanha até o mestre
+ * aprovar; ele pode editar antes. Aparece na página da campanha, na conversa de preparação e,
+ * só com as da sessão, no encerramento.
  */
 @Component({
   selector: 'app-propostas',
@@ -39,12 +41,12 @@ const validarProposta = schema<EdicaoDaProposta>((campo) => {
         <p class="erro" role="alert">Não foi possível carregar as propostas.</p>
       } @else if (propostas.hasValue()) {
         <ul class="propostas">
-          @for (proposta of propostas.value(); track proposta.id) {
+          @for (proposta of visiveis(); track proposta.id) {
             <li class="proposta">
               <p class="tipo-da-proposta">{{ rotulo(proposta) }}</p>
               @if (editando() === proposta.id) {
                 <form [formRoot]="formulario">
-                  @if (proposta.tipo === 'NovoElemento') {
+                  @if (criaElemento(proposta.tipo)) {
                     <div class="campos-lado-a-lado">
                       <label>
                         Tipo
@@ -62,7 +64,7 @@ const validarProposta = schema<EdicaoDaProposta>((campo) => {
                     </div>
                   }
                   <label>
-                    {{ proposta.tipo === 'NovoElemento' ? 'Descrição' : 'Texto a acrescentar' }}
+                    {{ criaElemento(proposta.tipo) ? 'Descrição' : 'Texto a acrescentar' }}
                     <textarea rows="4" [formField]="formulario.texto"></textarea>
                     <app-erros-do-campo [campo]="formulario.texto" />
                   </label>
@@ -78,7 +80,10 @@ const validarProposta = schema<EdicaoDaProposta>((campo) => {
                 <p class="texto-da-proposta">{{ proposta.texto }}</p>
                 <div class="acoes">
                   <button type="button" [disabled]="decidindo() === proposta.id" (click)="aprovar(proposta)">Aprovar</button>
-                  <button type="button" class="secundario" (click)="comecarEdicao(proposta)">Editar</button>
+                  <!-- Marcar como ocorrido só muda a situação: o texto é a justificativa da IA, não há o que editar. -->
+                  @if (proposta.tipo !== 'MarcarComoOcorrido') {
+                    <button type="button" class="secundario" (click)="comecarEdicao(proposta)">Editar</button>
+                  }
                   <button type="button" class="secundario" [disabled]="decidindo() === proposta.id" (click)="recusar(proposta)">
                     Recusar
                   </button>
@@ -89,7 +94,9 @@ const validarProposta = schema<EdicaoDaProposta>((campo) => {
               }
             </li>
           } @empty {
-            <p class="vazio">Nenhuma proposta pendente. Peça propostas numa conversa de preparação.</p>
+            <p class="vazio">
+              {{ sessaoId() ? 'Nenhuma proposta pendente desta sessão.' : 'Nenhuma proposta pendente. Peça propostas numa conversa de preparação ou no encerramento de uma sessão.' }}
+            </p>
           }
         </ul>
       }
@@ -104,6 +111,9 @@ export class Propostas {
   /** Muda quando o pai sabe que há propostas novas (a conversa acabou de gerar). */
   readonly atualizacao = input(0);
 
+  /** No encerramento: só as propostas que vieram do resumo desta sessão. */
+  readonly sessaoId = input<string | null>(null);
+
   /** Avisa o pai para recarregar o que a aprovação mudou (elementos ou texto da campanha). */
   readonly aprovada = output<PropostaResposta>();
 
@@ -114,6 +124,14 @@ export class Propostas {
     params: () => ({ campanhaId: this.campanhaId(), atualizacao: this.atualizacao() }),
     loader: ({ params }) => this.dados.listar(params.campanhaId),
   });
+
+  protected readonly visiveis = computed(() => {
+    const todas = this.propostas.hasValue() ? this.propostas.value() : [];
+    const sessaoId = this.sessaoId();
+    return sessaoId ? todas.filter((p) => p.sessaoId === sessaoId) : todas;
+  });
+
+  protected readonly criaElemento = criaElemento;
 
   protected readonly editando = signal<string | null>(null);
   protected readonly decidindo = signal<string | null>(null);

@@ -1,9 +1,11 @@
-import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, resource, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ErrosDoCampo, errosDaSubmissao } from '../contas/erros-do-formulario';
-import { mensagemDoRecurso } from '../contas/mensagem-de-erro';
+import { errosDoServidor, mensagemDoRecurso } from '../contas/mensagem-de-erro';
 import { MesaDados, rodadas } from '../mesa/mesa-dados';
+import { Propostas } from '../preparacao/propostas';
+import { PropostasDados } from '../preparacao/propostas-dados';
 import { LIMITES_DA_SESSAO, SessoesDados, dataPorExtenso } from '../sessoes/sessoes-dados';
 
 /** Um pedido da Mesa e os títulos das opções que o mestre detalhou. */
@@ -15,11 +17,12 @@ interface LembreteDaMesa {
 /**
  * Encerramento de uma sessão (fatia 7): o mestre escreve o que foi jogado. O resumo é só dele
  * (decisão 1); a Mesa aparece ao lado como lembrete, porque detalhar uma opção não quer dizer
- * que ela foi jogada (decisão 3). As propostas a partir do resumo chegam na etapa 2.
+ * que ela foi jogada (decisão 3). Com a sessão encerrada, a IA propõe atualizações da campanha
+ * a partir do resumo (ADR 0017), que o mestre aprova, edita ou recusa.
  */
 @Component({
   selector: 'app-encerramento',
-  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink],
+  imports: [FormRoot, FormField, ErrosDoCampo, RouterLink, Propostas],
   template: `
     <a class="voltar" [routerLink]="['/campanhas', campanhaId()]">← Campanha</a>
     @if (mesa.error() || sessao.error()) {
@@ -77,12 +80,38 @@ interface LembreteDaMesa {
           }
         </form>
       </section>
+
+      @if (encerrada()) {
+        <section class="painel" aria-labelledby="titulo-atualizar">
+          <h2 id="titulo-atualizar">Atualizar a campanha</h2>
+          <p class="dica-da-secao">
+            A IA lê o resumo salvo e propõe o que mudar: elementos que ocorreram, o que mudou neles, quem apareceu e a
+            história troncal. Confira o elemento de cada proposta antes de aprovar.
+          </p>
+          <div class="acoes">
+            <button type="button" class="botao secundario" [disabled]="gerando()" (click)="gerarPropostas()">
+              {{ gerando() ? 'Gerando propostas… ' + segundos() + ' s' : 'Gerar propostas' }}
+            </button>
+          </div>
+          @if (resultado(); as texto) {
+            <p class="dica" role="status">{{ texto }}</p>
+          }
+          @for (aviso of avisos(); track $index) {
+            <p class="aviso" data-tom="atencao">{{ aviso }}</p>
+          }
+          @if (erroDasPropostas()) {
+            <p class="erro" role="alert">{{ erroDasPropostas() }}</p>
+          }
+        </section>
+        <app-propostas [campanhaId]="campanhaId()" [sessaoId]="sessaoId()" [atualizacao]="atualizacaoDasPropostas()" />
+      }
     }
   `,
 })
 export class Encerramento {
   private readonly sessoes = inject(SessoesDados);
   private readonly mesas = inject(MesaDados);
+  private readonly propostas = inject(PropostasDados);
 
   readonly campanhaId = input.required<string>();
   /** :sessaoId da rota (withComponentInputBinding). */
@@ -130,6 +159,14 @@ export class Encerramento {
   protected readonly erro = signal<string | null>(null);
   protected readonly situacao = signal<string | null>(null);
 
+  protected readonly gerando = signal(false);
+  protected readonly segundos = signal(0);
+  protected readonly resultado = signal<string | null>(null);
+  protected readonly avisos = signal<string[]>([]);
+  protected readonly erroDasPropostas = signal<string | null>(null);
+  protected readonly atualizacaoDasPropostas = signal(0);
+  private relogio: ReturnType<typeof setInterval> | null = null;
+
   private readonly modelo = signal({ resumo: '' });
 
   protected readonly formulario = form(
@@ -165,6 +202,7 @@ export class Encerramento {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.pararRelogio());
     // Preenche o formulário com o resumo gravado só na primeira leitura: depois de salvar,
     // a sessão muda, mas o texto do formulário já é o que foi gravado.
     let preenchido = false;
@@ -174,6 +212,44 @@ export class Encerramento {
         this.modelo.set({ resumo: this.sessao.value().resumo ?? '' });
       }
     });
+  }
+
+  /** Uma chamada sem fluxo: a tela conta os segundos para a espera não parecer travada. */
+  protected async gerarPropostas(): Promise<void> {
+    this.erroDasPropostas.set(null);
+    this.resultado.set(null);
+    this.avisos.set([]);
+    this.gerando.set(true);
+    this.segundos.set(0);
+    this.relogio = setInterval(() => this.segundos.update((s) => s + 1), 1000);
+    try {
+      const { propostas, descartadas, avisos } = await this.propostas.gerarDoEncerramento(this.campanhaId(), this.sessaoId());
+      const ignoradas =
+        descartadas > 0
+          ? ` ${descartadas === 1 ? '1 sugestão foi ignorada' : `${descartadas} sugestões foram ignoradas`} por repetir o que já existe ou fugir do formato.`
+          : '';
+      this.resultado.set(
+        (propostas.length === 0
+          ? 'A IA não encontrou nada para propor a partir do resumo.'
+          : propostas.length === 1
+            ? '1 proposta nova, logo abaixo.'
+            : `${propostas.length} propostas novas, logo abaixo.`) + ignoradas,
+      );
+      this.avisos.set(avisos);
+      this.atualizacaoDasPropostas.update((n) => n + 1);
+    } catch (falha) {
+      this.erroDasPropostas.set(errosDoServidor(falha).geral ?? 'Não foi possível gerar as propostas.');
+    } finally {
+      this.pararRelogio();
+      this.gerando.set(false);
+    }
+  }
+
+  private pararRelogio(): void {
+    if (this.relogio) {
+      clearInterval(this.relogio);
+      this.relogio = null;
+    }
   }
 
   protected mensagemDoErro(erro: unknown): string {

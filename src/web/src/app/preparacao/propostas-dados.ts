@@ -5,9 +5,17 @@ import {
   apiCampanhasCampanhaIdPropostasGet,
   apiCampanhasCampanhaIdPropostasPropostaIdAprovarPost,
   apiCampanhasCampanhaIdPropostasPropostaIdRecusarPost,
+  apiCampanhasCampanhaIdSessoesSessaoIdPropostasPost,
   apiCsrfGet,
 } from '../api/functions';
-import { PropostaAprovada, PropostaResposta, PropostasGeradas, TipoDeElemento } from '../api/models';
+import {
+  PropostaAprovada,
+  PropostaResposta,
+  PropostasDoEncerramento,
+  PropostasGeradas,
+  TipoDeElemento,
+  TipoDeProposta,
+} from '../api/models';
 import { TIPOS_DE_ELEMENTO } from '../campanhas/elementos-dados';
 
 /** Mesmos limites da API (Proposta). */
@@ -20,16 +28,34 @@ export interface EdicaoDaProposta {
   texto: string;
 }
 
-/** "Novo PNJ", "Acréscimo à história troncal"... */
+/** Os tipos que criam um elemento novo: só eles têm tipo do elemento e nome editáveis. */
+export function criaElemento(tipo: TipoDeProposta): boolean {
+  return tipo === 'NovoElemento' || tipo === 'NovoElementoOcorrido';
+}
+
+/** Os tipos do encerramento que marcam ou completam um elemento existente (ADR 0017). */
+export function alteraElemento(tipo: TipoDeProposta): boolean {
+  return tipo === 'MarcarComoOcorrido' || tipo === 'AcrescimoNoElemento';
+}
+
+/**
+ * "Novo elemento: PNJ", "Marcar como ocorrido: Padre Anselmo"... O nome do elemento afetado
+ * aparece no rótulo para o mestre conferir a quem a IA ligou a mudança.
+ */
 export function rotuloDaProposta(proposta: PropostaResposta): string {
+  const alvo = proposta.nomeDoElemento ?? 'elemento excluído';
   switch (proposta.tipo) {
     case 'AcrescimoNaAmbientacao':
       return 'Acréscimo à ambientação';
     case 'AcrescimoNaHistoriaTroncal':
       return 'Acréscimo à história troncal';
+    case 'MarcarComoOcorrido':
+      return `Marcar como ocorrido: ${alvo}`;
+    case 'AcrescimoNoElemento':
+      return `Acréscimo em ${alvo}`;
     default: {
       const tipo = proposta.tipoDoElemento === 'Pnj' ? 'PNJ' : TIPOS_DE_ELEMENTO.find((t) => t.valor === proposta.tipoDoElemento)?.rotulo;
-      return `Novo elemento: ${tipo ?? 'Outro'}`;
+      return `${proposta.tipo === 'NovoElementoOcorrido' ? 'Novo elemento, já ocorrido' : 'Novo elemento'}: ${tipo ?? 'Outro'}`;
     }
   }
 }
@@ -48,13 +74,19 @@ export class PropostasDados {
     return this.api.invoke(apiCampanhasCampanhaIdConversasConversaIdPropostasPost, { campanhaId, conversaId });
   }
 
+  /** A partir do resumo da sessão encerrada (ADR 0017). */
+  async gerarDoEncerramento(campanhaId: string, sessaoId: string): Promise<PropostasDoEncerramento> {
+    await this.api.invoke(apiCsrfGet);
+    return this.api.invoke(apiCampanhasCampanhaIdSessoesSessaoIdPropostasPost, { campanhaId, sessaoId });
+  }
+
   listar(campanhaId: string): Promise<PropostaResposta[]> {
     return this.api.invoke(apiCampanhasCampanhaIdPropostasGet, { campanhaId });
   }
 
   async aprovar(campanhaId: string, proposta: PropostaResposta, edicao: EdicaoDaProposta): Promise<PropostaAprovada> {
     await this.api.invoke(apiCsrfGet);
-    const elemento = proposta.tipo === 'NovoElemento';
+    const elemento = criaElemento(proposta.tipo);
     return this.api.invoke(apiCampanhasCampanhaIdPropostasPropostaIdAprovarPost, {
       campanhaId,
       propostaId: proposta.id,

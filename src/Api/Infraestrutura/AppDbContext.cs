@@ -243,6 +243,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             // Excluir a conversa ou o elemento criado não apaga a proposta: ela é o registro da decisão.
             proposta.HasOne<Conversa>().WithMany().HasForeignKey(p => p.ConversaId).OnDelete(DeleteBehavior.SetNull);
             proposta.HasOne<ElementoDaHistoria>().WithMany().HasForeignKey(p => p.ElementoId).OnDelete(DeleteBehavior.SetNull);
+            proposta.HasOne<Sessao>().WithMany().HasForeignKey(p => p.SessaoId).OnDelete(DeleteBehavior.SetNull);
+            proposta.Ignore(p => p.CriaElemento);
+            proposta.Ignore(p => p.AlteraElemento);
             proposta.Property(p => p.Tipo).HasConversion<string>().HasMaxLength(30);
             proposta.Property(p => p.TipoDoElemento).HasConversion<string>().HasMaxLength(20);
             proposta.Property(p => p.Situacao).HasConversion<string>().HasMaxLength(20);
@@ -251,6 +254,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             proposta.Property(p => p.Versao).IsRowVersion();
             proposta.HasIndex(p => new { p.CampanhaId, p.Situacao });
             proposta.HasIndex(p => p.ConversaId);
+            proposta.HasIndex(p => p.SessaoId);
             proposta.HasIndex(p => p.ElementoId);
         });
     }

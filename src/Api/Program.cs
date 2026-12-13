@@ -3,6 +3,7 @@ using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Campanhas;
 using AssistenteMestre.Api.Features.Consulta;
 using AssistenteMestre.Api.Features.Contas;
+using AssistenteMestre.Api.Features.Encerramento;
 using AssistenteMestre.Api.Features.Mesa;
 using AssistenteMestre.Api.Features.Preparacao;
 using AssistenteMestre.Api.Features.RegrasDaCasa;
@@ -72,6 +73,7 @@ builder.Services.AddBiblioteca();
 builder.Services.AddConsulta();
 builder.Services.AddPreparacao();
 builder.Services.AddMesa();
+builder.Services.AddEncerramento();
 builder.Services.AddProtecaoCsrf();
 
 var app = builder.Build();
@@ -126,6 +128,7 @@ api.MapConversas();
 api.MapPropostas();
 api.MapSessoes();
 api.MapMesa();
+api.MapEncerramento();
 
 // Rotas do Angular (/entrar, /cadastro...) devolvem index.html; /api/* nunca.
 app.MapFallbackToFile("{*caminho:regex(^(?!api/).*$)}", "index.html");

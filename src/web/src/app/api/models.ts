@@ -49,6 +49,7 @@ export type { PersonagemResposta } from './models/personagem-resposta';
 export type { PersonagemResumo } from './models/personagem-resumo';
 export type { PropostaAprovada } from './models/proposta-aprovada';
 export type { PropostaResposta } from './models/proposta-resposta';
+export type { PropostasDoEncerramento } from './models/propostas-do-encerramento';
 export type { PropostasGeradas } from './models/propostas-geradas';
 export type { RegraDaCasaResposta } from './models/regra-da-casa-resposta';
 export type { RegrasDaCasaResposta } from './models/regras-da-casa-resposta';

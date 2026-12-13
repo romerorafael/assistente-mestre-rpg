@@ -6,8 +6,11 @@ import { TipoDeProposta } from '../models/tipo-de-proposta';
 export interface PropostaResposta {
   conversaId: (string | null);
   criadaEm: string;
+  elementoId: (string | null);
   id: string;
   nome: (string | null);
+  nomeDoElemento: (string | null);
+  sessaoId: (string | null);
   texto: string;
   tipo: TipoDeProposta;
   tipoDoElemento: (null | TipoDeElemento);

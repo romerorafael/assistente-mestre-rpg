@@ -11,6 +11,7 @@ import { RegrasDaCasa } from '../../regras-da-casa/regras-da-casa';
 import { Jogadores } from '../jogadores/jogadores';
 import { Elementos } from '../elementos/elementos';
 import { Propostas } from '../../preparacao/propostas';
+import { alteraElemento, criaElemento } from '../../preparacao/propostas-dados';
 import { Sessoes } from '../../sessoes/sessoes';
 
 const TEXTO_VAZIO: TextoDaCampanha = {
@@ -279,7 +280,7 @@ export class Campanha {
    */
   protected aoAprovar(proposta: PropostaResposta): void {
     this.avisoDaProposta.set(null);
-    if (proposta.tipo === 'NovoElemento') {
+    if (criaElemento(proposta.tipo) || alteraElemento(proposta.tipo)) {
       this.elementosAtualizados.update((n) => n + 1);
     } else if (this.formulario().dirty()) {
       this.avisoDaProposta.set(
