@@ -19,7 +19,7 @@ describe('Conversa', () => {
     return { id: 'v1', titulo: 'Conversa de 11/12/2026', atualizadaEm: '', mensagens: [], ...mudancas };
   }
 
-  const FONTE = { numero: 1, livroId: 'l1', livro: 'Livro', pagina: 3, paginaImpressa: null, texto: 'Trecho', citada: false };
+  const FONTE = { numero: 1, livroId: 'l1', livro: 'Livro', pagina: 3, paginaImpressa: null, texto: 'Trecho', citada: false, lidaPorOcr: false };
 
   /** Gera os eventos dados; se "travar", espera o sinal abortar, como a IA no meio da resposta. */
   function roteiro(eventos: EventoDaConversa[], travar = false) {

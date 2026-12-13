@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212171055_PropostasDoEncerramento";
+    public override string LastMigrationId => "20261213194021_Ocr";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +36,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<string>("AvisoDoOcr")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("aviso_do_ocr");
 
                 b.Property<string>("Edicao")
                     .HasMaxLength(50)
@@ -80,6 +85,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(260)
                     .HasColumnType("character varying(260)")
                     .HasColumnName("nome_arquivo");
+
+                b.Property<int?>("PaginasLidasPorOcr")
+                    .HasColumnType("integer")
+                    .HasColumnName("paginas_lidas_por_ocr");
+
+                b.Property<int?>("PaginasParaOcr")
+                    .HasColumnType("integer")
+                    .HasColumnName("paginas_para_ocr");
 
                 b.Property<int?>("PaginasSemTexto")
                     .HasColumnType("integer")
@@ -139,6 +152,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Numero")
                     .HasColumnType("integer")
                     .HasColumnName("numero");
+
+                b.Property<bool>("LidaPorOcr")
+                    .HasColumnType("boolean")
+                    .HasColumnName("lida_por_ocr");
 
                 b.Property<string>("NumeroImpresso")
                     .HasMaxLength(20)

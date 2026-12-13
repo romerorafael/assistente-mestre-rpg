@@ -5,7 +5,7 @@ import { RespostaDaIa } from './resposta-da-ia';
 
 describe('RespostaDaIa', () => {
   const FONTE: FonteGuardada = {
-    numero: 1, livroId: 'l1', livro: 'Livro das torres', pagina: 12, paginaImpressa: '10', texto: '<b>Trecho</b>', citada: true,
+    numero: 1, livroId: 'l1', livro: 'Livro das torres', pagina: 12, paginaImpressa: '10', texto: '<b>Trecho</b>', citada: true, lidaPorOcr: false,
   };
   const EXCLUIDA: FonteGuardada = { ...FONTE, numero: 2, livroId: null, texto: null, citada: false };
 
@@ -29,6 +29,14 @@ describe('RespostaDaIa', () => {
     expect(tela.querySelector('.fonte')!.getAttribute('data-citada')).toBe('true');
     expect(tela.querySelector('.fonte-cabeca')!.textContent).toContain('(impressa 10)');
     expect(tela.querySelector('a.botao')!.getAttribute('href')).toBe('/api/livros/l1/arquivo#page=12');
+  });
+
+  it('fonte de página lida por OCR pede para conferir no PDF', async () => {
+    const tela = await renderizar({ texto: 'Fato [1].', fontes: [{ ...FONTE, lidaPorOcr: true }, { ...FONTE, numero: 2 }] });
+    const fontes = [...tela.querySelectorAll<HTMLElement>('.fonte')];
+
+    expect(fontes[0].textContent).toContain('Página lida por OCR');
+    expect(fontes[1].textContent).not.toContain('OCR');
   });
 
   it('livro excluído: fica título e página, sem texto nem links', async () => {

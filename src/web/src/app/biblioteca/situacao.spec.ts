@@ -33,6 +33,56 @@ describe('descreverSituacao', () => {
     expect(descreverSituacao(livroDeTeste({ paginasSemTexto: 0 })).aviso).toBeNull();
   });
 
+  it('mostra o progresso do OCR enquanto lê', () => {
+    const descricao = descreverSituacao(
+      livroDeTeste({ situacao: 'Processando', paginasParaOcr: 313, paginasLidasPorOcr: 40 }),
+    );
+
+    expect(descricao).toMatchObject({ rotulo: 'Lendo por OCR: 40 de 313 páginas…', emAndamento: true });
+  });
+
+  it('páginas lidas por OCR pedem para conferir as citações no PDF', () => {
+    const descricao = descreverSituacao(
+      livroDeTeste({ paginasParaOcr: 313, paginasLidasPorOcr: 310, paginasSemTexto: 3 }),
+    );
+
+    expect(descricao.aviso).toBe(
+      '310 páginas foram lidas por OCR: o texto pode ter erros; confira as citações delas no PDF. ' +
+        '3 páginas sem texto ficam fora da consulta.',
+    );
+    expect(descricao).toMatchObject({ tom: 'neutro', oferecerOcr: false });
+  });
+
+  it('idioma sem pacote mostra o aviso e oferece ler de novo por OCR', () => {
+    const aviso = 'O Windows não tem o pacote de OCR do idioma es.';
+    const descricao = descreverSituacao(
+      livroDeTeste({
+        paginasSemTexto: 4,
+        pareceEscaneado: true,
+        totalPaginas: 4,
+        paginasParaOcr: 0,
+        paginasLidasPorOcr: 0,
+        avisoDoOcr: aviso,
+        podeLerPorOcr: true,
+      }),
+    );
+
+    expect(descricao.aviso).toContain(aviso);
+    expect(descricao).toMatchObject({ tom: 'atencao', oferecerOcr: true });
+  });
+
+  it('livro enviado antes do OCR sugere ler por OCR; o que já passou por ele, sem aviso, não', () => {
+    const antigo = descreverSituacao(livroDeTeste({ paginasSemTexto: 2, podeLerPorOcr: true }));
+    const jaLido = descreverSituacao(
+      livroDeTeste({ paginasSemTexto: 2, podeLerPorOcr: true, paginasParaOcr: 2, paginasLidasPorOcr: 0 }),
+    );
+
+    expect(antigo.aviso).toContain('Use "Ler por OCR"');
+    expect(antigo.oferecerOcr).toBe(true);
+    expect(jaLido.aviso).not.toContain('Ler por OCR');
+    expect(jaLido.oferecerOcr).toBe(false);
+  });
+
   it('livro lido mas ainda sem vetores mostra o preparo e continua em andamento', () => {
     const naFila = descreverSituacao(livroDeTeste({ prontoParaConsulta: false, totalTrechos: 0, trechosIndexados: 0 }));
     const preparando = descreverSituacao(livroDeTeste({ prontoParaConsulta: false, totalTrechos: 900, trechosIndexados: 120 }));

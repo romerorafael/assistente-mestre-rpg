@@ -15,6 +15,8 @@ export interface FonteDaResposta {
   pagina: number;
   paginaImpressa: string | null;
   texto: string;
+  /** A página foi lida por OCR (ADR 0018): o texto pode ter erros. */
+  lidaPorOcr: boolean;
 }
 
 /** Eventos na ordem em que chegam (EventosDaConsulta na API). */

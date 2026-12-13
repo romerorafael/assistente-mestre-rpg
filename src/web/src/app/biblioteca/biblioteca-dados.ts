@@ -6,6 +6,7 @@ import {
   apiLivrosIdCampanhasGet,
   apiLivrosIdDelete,
   apiLivrosIdGet,
+  apiLivrosIdOcrPost,
   apiLivrosIdPaginasNumeroGet,
   apiLivrosPost,
 } from '../api/functions';
@@ -62,6 +63,12 @@ export class BibliotecaDados {
   /** Campanhas que escolheram o livro: a tela avisa antes de excluí-lo. */
   campanhasQueUsam(id: string): Promise<CampanhaQueUsaOLivro[]> {
     return this.api.invoke(apiLivrosIdCampanhasGet, { id });
+  }
+
+  /** Devolve o livro à fila para ler por OCR as páginas sem texto (ADR 0018). */
+  async lerPorOcr(id: string): Promise<LivroResposta> {
+    await this.api.invoke(apiCsrfGet);
+    return this.api.invoke(apiLivrosIdOcrPost, { id });
   }
 
   async excluir(id: string): Promise<void> {

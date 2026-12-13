@@ -114,6 +114,9 @@ export const TAMANHO_MAXIMO_DA_PERGUNTA = 1000;
                   }
                 </div>
                 <blockquote class="trecho">{{ fonte.texto }}</blockquote>
+                @if (fonte.lidaPorOcr) {
+                  <p class="aviso" data-tom="atencao">Página lida por OCR: o texto pode ter erros. Confira no PDF.</p>
+                }
                 <div class="acoes">
                   <a class="botao" [href]="pdf(fonte)" target="_blank" rel="noopener">Abrir a página no PDF</a>
                   <a class="botao secundario" [routerLink]="['/livros', fonte.livroId]" [queryParams]="{ pagina: fonte.pagina }">

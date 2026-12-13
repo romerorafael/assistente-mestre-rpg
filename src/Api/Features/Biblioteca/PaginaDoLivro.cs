@@ -19,16 +19,20 @@ public sealed class PaginaDoLivro
     /// <summary>Página sem texto (provavelmente imagem): fica fora da consulta.</summary>
     public bool TemTexto { get; private set; }
 
+    /// <summary>O texto veio do OCR da imagem (ADR 0018): pode ter erros, e a tela pede para conferir.</summary>
+    public bool LidaPorOcr { get; private set; }
+
     private PaginaDoLivro()
     {
         Texto = string.Empty;
     }
 
-    public PaginaDoLivro(Guid livroId, int numero, string texto, bool temTexto)
+    public PaginaDoLivro(Guid livroId, int numero, string texto, bool temTexto, bool lidaPorOcr = false)
     {
         LivroId = livroId;
         Numero = numero;
         Texto = texto;
         TemTexto = temTexto;
+        LidaPorOcr = lidaPorOcr;
     }
 }

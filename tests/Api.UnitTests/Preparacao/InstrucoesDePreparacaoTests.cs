@@ -17,7 +17,7 @@ public sealed class InstrucoesDePreparacaoTests
         IReadOnlyList<string>? personagens = null) =>
         new("Vale sombrio", "Sistema Aberto", "2ª", ambientacao, historia, elementos ?? [], personagens ?? []);
 
-    private static TrechoEncontrado Trecho(string texto) => new(Guid.NewGuid(), "Livro", 10, null, 1, texto);
+    private static TrechoEncontrado Trecho(string texto) => new(Guid.NewGuid(), "Livro", 10, null, 1, texto, false);
 
     private static MontagemDaPreparacao Montar(
         CampanhaParaIa? campanha = null,

@@ -3,6 +3,7 @@
 
 export interface FonteGuardada {
   citada: boolean;
+  lidaPorOcr: boolean;
   livro: string;
   livroId: (string | null);
   numero: number;

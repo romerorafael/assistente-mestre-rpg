@@ -5,8 +5,8 @@ import { Consulta } from './consulta';
 import { ConsultaDados, ErroDaConsulta, EventoDaConsulta, FonteDaResposta } from './consulta-dados';
 
 const FONTES: FonteDaResposta[] = [
-  { numero: 1, livroId: 'livro-1', livro: 'Livro de regras', pagina: 12, paginaImpressa: null, texto: 'O ritual dura uma noite.' },
-  { numero: 2, livroId: 'livro-1', livro: 'Livro de regras', pagina: 40, paginaImpressa: '38', texto: 'Outro trecho.' },
+  { numero: 1, livroId: 'livro-1', livro: 'Livro de regras', pagina: 12, paginaImpressa: null, texto: 'O ritual dura uma noite.', lidaPorOcr: true },
+  { numero: 2, livroId: 'livro-1', livro: 'Livro de regras', pagina: 40, paginaImpressa: '38', texto: 'Outro trecho.', lidaPorOcr: false },
 ];
 
 describe('Consulta', () => {
@@ -80,6 +80,14 @@ describe('Consulta', () => {
       '/api/livros/livro-1/arquivo#page=12',
     );
     expect(fontes[0].querySelector('a:not([target])')!.getAttribute('href')).toBe('/livros/livro-1?pagina=12');
+  });
+
+  it('fonte de página lida por OCR pede para conferir no PDF', async () => {
+    const tela = await perguntar('Quanto dura o ritual?');
+    const fontes = [...tela.querySelectorAll<HTMLElement>('.fonte')];
+
+    expect(fontes[0].textContent).toContain('Página lida por OCR');
+    expect(fontes[1].textContent).not.toContain('OCR');
   });
 
   it('mostra as regras da casa consideradas depois das páginas, fechadas, como texto e com o escopo', async () => {

@@ -3,6 +3,7 @@
 
 import { SituacaoLivro } from '../models/situacao-livro';
 export interface LivroResposta {
+  avisoDoOcr: (string | null);
   edicao: (string | null);
   enviadoEm: string;
   erro: (string | null);
@@ -10,8 +11,11 @@ export interface LivroResposta {
   id: string;
   idioma: string;
   nomeArquivo: string;
+  paginasLidasPorOcr: (number | null);
+  paginasParaOcr: (number | null);
   paginasSemTexto: (number | null);
   pareceEscaneado: boolean;
+  podeLerPorOcr: boolean;
   processadoEm: (string | null);
   prontoParaConsulta: boolean;
   sistema: (string | null);

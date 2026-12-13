@@ -7,6 +7,8 @@ public static class BibliotecaServicos
         services.AddOptions<BibliotecaOpcoes>().BindConfiguration(BibliotecaOpcoes.Secao);
         services.AddSingleton<IArmazenamentoDeArquivos, ArmazenamentoEmDisco>();
         services.AddSingleton<SinalDeProcessamento>();
+        services.AddSingleton<ILeitorDeImagem, OcrPorProcesso>();
+        services.AddScoped<LeituraPorOcr>();
         services.AddSingleton<SinalDeIndexacao>();
         services.AddHostedService<ProcessadorDeLivros>();
         services.AddHostedService<IndexadorDeTrechos>();

@@ -50,14 +50,19 @@ public sealed record LivroResposta(
     bool ProntoParaConsulta,
     int TrechosIndexados,
     int TotalTrechos,
-    string? ErroDaIndexacao)
+    string? ErroDaIndexacao,
+    int? PaginasParaOcr,
+    int? PaginasLidasPorOcr,
+    string? AvisoDoOcr,
+    bool PodeLerPorOcr)
 {
     /// <param name="modelo">Modelo de vetores atual: trechos de outro modelo não contam como prontos.</param>
     public static LivroResposta De(Livro l, ContagemDeTrechos contagem, string modelo) => new(
         l.Id, l.Titulo, l.Sistema, l.Edicao, l.Idioma, l.NomeArquivo, l.TamanhoBytes, l.Situacao, l.Erro,
         l.TotalPaginas, l.PaginasSemTexto, l.PareceEscaneado, l.EnviadoEm, l.ProcessadoEm,
         l.Situacao == SituacaoLivro.Concluido && l.IndexadoEm is not null && l.ModeloDosVetores == modelo,
-        contagem.ComVetor, contagem.Total, l.ErroDaIndexacao);
+        contagem.ComVetor, contagem.Total, l.ErroDaIndexacao,
+        l.PaginasParaOcr, l.PaginasLidasPorOcr, l.AvisoDoOcr, l.PodeLerPorOcr);
 }
 
 /// <summary>Andamento da indexação de um livro.</summary>
@@ -72,7 +77,8 @@ public sealed record CampanhaQueUsaOLivro(Guid Id, string Nome);
 
 public sealed record LivroDetalheResposta(LivroResposta Livro, int[] NumerosSemTexto);
 
-public sealed record PaginaResposta(int Numero, string? NumeroImpresso, string Texto, bool TemTexto, int TotalPaginas);
+/// <param name="LidaPorOcr">O texto veio do OCR (ADR 0018) e pode ter erros: a tela pede para conferir no PDF.</param>
+public sealed record PaginaResposta(int Numero, string? NumeroImpresso, string Texto, bool TemTexto, int TotalPaginas, bool LidaPorOcr);
 
 public static partial class BibliotecaEndpoints
 {
@@ -103,6 +109,9 @@ public static partial class BibliotecaEndpoints
         livros.MapGet("/{id:guid}/arquivo", AbrirArquivoAsync)
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
             .WithSummary("O PDF original, para abrir no visualizador do navegador na página citada (ADR 0013).");
+
+        livros.MapPost("/{id:guid}/ocr", LerPorOcrAsync)
+            .WithSummary("Lê de novo por OCR as páginas sem texto (ADR 0018). Responde 409 se não houver o que ler.");
 
         livros.MapGet("/{id:guid}/campanhas", ListarCampanhasAsync)
             .WithSummary("Campanhas que usam o livro. Excluir o livro tira-o delas.");
@@ -219,7 +228,7 @@ public static partial class BibliotecaEndpoints
                 db.Livros.Where(l => l.MestreId == mestreId),
                 p => p.LivroId,
                 l => l.Id,
-                (p, l) => new PaginaResposta(p.Numero, p.NumeroImpresso, p.Texto, p.TemTexto, l.TotalPaginas ?? 0))
+                (p, l) => new PaginaResposta(p.Numero, p.NumeroImpresso, p.Texto, p.TemTexto, l.TotalPaginas ?? 0, p.LidaPorOcr))
             .SingleOrDefaultAsync(cancelamento);
         return pagina is null ? TypedResults.NotFound() : TypedResults.Ok(pagina);
     }
@@ -255,6 +264,38 @@ public static partial class BibliotecaEndpoints
         // Sem nome de download: "inline" faz o navegador abrir o PDF no próprio visualizador.
         // Range permite ao visualizador ler só o pedaço que precisa de um arquivo grande.
         return TypedResults.Stream(pdf, "application/pdf", enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// Devolve o livro à fila: o processador extrai o texto de novo e passa as páginas sem
+    /// texto pelo OCR. Serve para livros enviados antes do OCR ou antes de instalar o idioma.
+    /// </summary>
+    private static async Task<Results<Ok<LivroResposta>, NotFound, ProblemHttpResult>> LerPorOcrAsync(
+        Guid id,
+        ClaimsPrincipal principal,
+        AppDbContext db,
+        SinalDeProcessamento sinal,
+        IGeradorDeVetores vetores,
+        CancellationToken cancelamento)
+    {
+        var mestreId = principal.IdDoMestre();
+        var livro = await db.Livros.SingleOrDefaultAsync(l => l.Id == id && l.MestreId == mestreId, cancelamento);
+        if (livro is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!livro.PodeLerPorOcr)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "O livro não tem páginas sem texto para ler, ou ainda está sendo processado.");
+        }
+
+        livro.LerDeNovoPorOcr();
+        await db.SaveChangesAsync(cancelamento);
+        sinal.Avisar();
+        return TypedResults.Ok(LivroResposta.De(livro, ContagemDeTrechos.Nenhum, vetores.Modelo));
     }
 
     private static async Task<Results<Ok<CampanhaQueUsaOLivro[]>, NotFound>> ListarCampanhasAsync(

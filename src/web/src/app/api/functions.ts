@@ -45,6 +45,8 @@ export type { ApiLivrosIdPaginasNumeroGet$Params as ApiLivrosIdPaginasNumeroGet$
 export { apiLivrosIdPaginasNumeroGet as apiLivrosIdPaginasNumeroGet } from './fn/biblioteca/api-livros-id-paginas-numero-get';
 export type { ApiLivrosIdArquivoGet$Params as ApiLivrosIdArquivoGet$Params } from './fn/biblioteca/api-livros-id-arquivo-get';
 export { apiLivrosIdArquivoGet as apiLivrosIdArquivoGet } from './fn/biblioteca/api-livros-id-arquivo-get';
+export type { ApiLivrosIdOcrPost$Params as ApiLivrosIdOcrPost$Params } from './fn/biblioteca/api-livros-id-ocr-post';
+export { apiLivrosIdOcrPost as apiLivrosIdOcrPost } from './fn/biblioteca/api-livros-id-ocr-post';
 export type { ApiLivrosIdCampanhasGet$Params as ApiLivrosIdCampanhasGet$Params } from './fn/biblioteca/api-livros-id-campanhas-get';
 export { apiLivrosIdCampanhasGet as apiLivrosIdCampanhasGet } from './fn/biblioteca/api-livros-id-campanhas-get';
 export type { ApiConsultaTrechosPost$Params as ApiConsultaTrechosPost$Params } from './fn/consulta/api-consulta-trechos-post';

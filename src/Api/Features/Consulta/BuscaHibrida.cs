@@ -7,13 +7,15 @@ using Pgvector;
 namespace AssistenteMestre.Api.Features.Consulta;
 
 /// <summary>Trecho achado pela busca. Livro e página vêm do banco (ADR 0013).</summary>
+/// <param name="LidaPorOcr">A página foi lida por OCR (ADR 0018): a tela pede para conferir no PDF.</param>
 public sealed record TrechoEncontrado(
     Guid LivroId,
     string Livro,
     int Pagina,
     string? PaginaImpressa,
     int Ordem,
-    string Texto);
+    string Texto,
+    bool LidaPorOcr);
 
 /// <summary>
 /// Busca híbrida (ADR 0005): uma lista por significado (vetores) e outra por palavras
@@ -82,7 +84,8 @@ public sealed class BuscaHibrida(AppDbContext db, IGeradorDeVetores vetores, IOp
                 FROM por_significado s
                 FULL JOIN por_palavras p USING (livro_id, pagina, ordem)
             )
-            SELECT f.livro_id, l.titulo AS livro, f.pagina, pg.numero_impresso AS pagina_impressa, f.ordem, t.texto
+            SELECT f.livro_id, l.titulo AS livro, f.pagina, pg.numero_impresso AS pagina_impressa, f.ordem, t.texto,
+                   pg.lida_por_ocr
             FROM fundidos f
             JOIN trechos t USING (livro_id, pagina, ordem)
             JOIN livros l ON l.id = f.livro_id

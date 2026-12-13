@@ -379,6 +379,40 @@
         }
       }
     },
+    "/api/livros/{id}/ocr": {
+      "post": {
+        "tags": [
+          "Biblioteca"
+        ],
+        "summary": "Lê de novo por OCR as páginas sem texto (ADR 0018). Responde 409 se não houver o que ler.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/livros/{id}/campanhas": {
       "get": {
         "tags": [
@@ -3178,7 +3212,8 @@
           "pagina",
           "paginaImpressa",
           "texto",
-          "citada"
+          "citada",
+          "lidaPorOcr"
         ],
         "type": "object",
         "properties": {
@@ -3213,6 +3248,9 @@
             ]
           },
           "citada": {
+            "type": "boolean"
+          },
+          "lidaPorOcr": {
             "type": "boolean"
           }
         }
@@ -3382,7 +3420,11 @@
           "prontoParaConsulta",
           "trechosIndexados",
           "totalTrechos",
-          "erroDaIndexacao"
+          "erroDaIndexacao",
+          "paginasParaOcr",
+          "paginasLidasPorOcr",
+          "avisoDoOcr",
+          "podeLerPorOcr"
         ],
         "type": "object",
         "properties": {
@@ -3468,6 +3510,29 @@
               "null",
               "string"
             ]
+          },
+          "paginasParaOcr": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "paginasLidasPorOcr": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "avisoDoOcr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "podeLerPorOcr": {
+            "type": "boolean"
           }
         }
       },
@@ -3702,7 +3767,8 @@
           "numeroImpresso",
           "texto",
           "temTexto",
-          "totalPaginas"
+          "totalPaginas",
+          "lidaPorOcr"
         ],
         "type": "object",
         "properties": {
@@ -3725,6 +3791,9 @@
           "totalPaginas": {
             "type": "integer",
             "format": "int32"
+          },
+          "lidaPorOcr": {
+            "type": "boolean"
           }
         }
       },
@@ -4192,7 +4261,8 @@
           "pagina",
           "paginaImpressa",
           "ordem",
-          "texto"
+          "texto",
+          "lidaPorOcr"
         ],
         "type": "object",
         "properties": {
@@ -4219,6 +4289,9 @@
           },
           "texto": {
             "type": "string"
+          },
+          "lidaPorOcr": {
+            "type": "boolean"
           }
         }
       },

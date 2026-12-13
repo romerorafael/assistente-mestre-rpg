@@ -21,6 +21,10 @@ export function livroDeTeste(mudancas: Partial<LivroResposta> = {}): LivroRespos
     trechosIndexados: 30,
     totalTrechos: 30,
     erroDaIndexacao: null,
+    paginasParaOcr: null,
+    paginasLidasPorOcr: null,
+    avisoDoOcr: null,
+    podeLerPorOcr: false,
     ...mudancas,
   };
 }

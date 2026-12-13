@@ -51,6 +51,21 @@ public sealed class Livro
     public DateTimeOffset? ProcessadoEm { get; private set; }
 
     /// <summary>
+    /// Páginas sem texto que foram ao OCR (ADR 0018). Vazio: o OCR não rodou, porque o livro
+    /// não tinha páginas sem texto ou foi processado antes do OCR existir.
+    /// </summary>
+    public int? PaginasParaOcr { get; private set; }
+
+    /// <summary>
+    /// Durante o processamento, quantas já foram ao OCR (progresso); depois, quantas ganharam
+    /// texto pelo OCR.
+    /// </summary>
+    public int? PaginasLidasPorOcr { get; private set; }
+
+    /// <summary>Por que páginas sem texto não foram lidas (OCR ausente, idioma sem pacote...).</summary>
+    public string? AvisoDoOcr { get; private set; }
+
+    /// <summary>
     /// Modelo que gerou os vetores dos trechos. Vazio: os trechos ainda não foram criados.
     /// Diferente do modelo configurado: o livro é indexado de novo, porque vetores de
     /// modelos diferentes não se comparam.
@@ -103,11 +118,40 @@ public sealed class Livro
 
     public bool ExcedeuTentativas => Tentativas > MaximoDeTentativas;
 
-    public void Concluir(int totalPaginas, int paginasSemTexto, DateTimeOffset agora)
+    /// <summary>Só um livro concluído com páginas sem texto pode ser lido de novo por OCR.</summary>
+    public bool PodeLerPorOcr => Situacao == SituacaoLivro.Concluido && PaginasSemTexto > 0;
+
+    /// <summary>
+    /// Volta para a fila para ler de novo as páginas sem texto, por exemplo depois de instalar
+    /// o pacote de OCR do idioma. O texto é extraído de novo e os trechos, refeitos.
+    /// </summary>
+    public void LerDeNovoPorOcr()
+    {
+        if (!PodeLerPorOcr)
+        {
+            throw new InvalidOperationException("O livro não tem páginas sem texto para ler.");
+        }
+
+        Situacao = SituacaoLivro.Pendente;
+        Tentativas = 0;
+        // O resultado anterior some: a tela não mostra o aviso velho nem "0 de 10" antes da hora.
+        PaginasParaOcr = null;
+        PaginasLidasPorOcr = null;
+        AvisoDoOcr = null;
+    }
+
+    public void Concluir(int totalPaginas, int paginasSemTexto, DateTimeOffset agora) =>
+        Concluir(totalPaginas, paginasSemTexto, null, null, null, agora);
+
+    public void Concluir(
+        int totalPaginas, int paginasSemTexto, int? paginasParaOcr, int? paginasLidasPorOcr, string? avisoDoOcr, DateTimeOffset agora)
     {
         Situacao = SituacaoLivro.Concluido;
         TotalPaginas = totalPaginas;
         PaginasSemTexto = paginasSemTexto;
+        PaginasParaOcr = paginasParaOcr;
+        PaginasLidasPorOcr = paginasLidasPorOcr;
+        AvisoDoOcr = avisoDoOcr is { Length: > TamanhoMaximoErro } ? avisoDoOcr[..TamanhoMaximoErro] : avisoDoOcr;
         Erro = null;
         ProcessadoEm = agora;
         // Texto novo: os trechos antigos, se existirem, precisam ser refeitos.

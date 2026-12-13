@@ -32,8 +32,9 @@ public sealed record MensagemRequisicao(
 public sealed record ConversaResumo(Guid Id, string Titulo, DateTimeOffset AtualizadaEm, int Mensagens);
 
 /// <summary>Fonte guardada. Sem o livro (excluído), ficam título e página, sem o texto (regra 12).</summary>
+/// <param name="LidaPorOcr">A página, como está hoje no livro, foi lida por OCR (ADR 0018).</param>
 public sealed record FonteGuardada(
-    int Numero, Guid? LivroId, string Livro, int Pagina, string? PaginaImpressa, string? Texto, bool Citada);
+    int Numero, Guid? LivroId, string Livro, int Pagina, string? PaginaImpressa, string? Texto, bool Citada, bool LidaPorOcr);
 
 public sealed record MensagemResposta(
     Guid Id, PapelNaConversa Papel, string Texto, SituacaoDaMensagem Situacao, DateTimeOffset CriadaEm, FonteGuardada[] Fontes);
@@ -157,6 +158,13 @@ public static partial class ConversasEndpoints
             .Select(t => new { t.LivroId, t.Pagina, t.Ordem, t.Texto })
             .ToListAsync(cancelamento);
         var textos = trechos.ToDictionary(t => (t.LivroId, t.Pagina, t.Ordem), t => t.Texto);
+        // Como o texto, a origem vem da página atual: um livro lido de novo por OCR muda a marca.
+        var lidasPorOcr = (await db.Paginas.AsNoTracking()
+                .Where(p => livros.Contains(p.LivroId) && paginas.Contains(p.Numero) && p.LidaPorOcr)
+                .Select(p => new { p.LivroId, p.Numero })
+                .ToListAsync(cancelamento))
+            .Select(p => (p.LivroId, p.Numero))
+            .ToHashSet();
 
         var porMensagem = fontes.ToLookup(f => f.MensagemId);
         return TypedResults.Ok(new ConversaResposta(
@@ -176,7 +184,8 @@ public static partial class ConversasEndpoints
                     f.Pagina,
                     f.PaginaImpressa,
                     f.LivroId is { } livroId ? textos.GetValueOrDefault((livroId, f.Pagina, f.Ordem)) : null,
-                    f.Citada)).ToArray())).ToArray()));
+                    f.Citada,
+                    f.LivroId is { } livro && lidasPorOcr.Contains((livro, f.Pagina)))).ToArray())).ToArray()));
     }
 
     private static async Task<Results<NoContent, NotFound>> RenomearAsync(
@@ -307,7 +316,7 @@ public static partial class ConversasEndpoints
         // As fontes saem antes da IA começar, como na consulta (ADR 0013).
         var trechos = contexto.Trechos;
         var fontes = trechos
-            .Select((t, i) => new FonteDaResposta(i + 1, t.LivroId, t.Livro, t.Pagina, t.PaginaImpressa, t.Texto))
+            .Select((t, i) => new FonteDaResposta(i + 1, t.LivroId, t.Livro, t.Pagina, t.PaginaImpressa, t.Texto, t.LidaPorOcr))
             .ToArray();
         yield return new SseItem<object>(fontes, EventosDaConversa.Fontes);
 

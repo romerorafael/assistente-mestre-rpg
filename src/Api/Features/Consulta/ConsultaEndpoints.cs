@@ -22,7 +22,9 @@ public sealed record PerguntaRequisicao(
 }
 
 /// <summary>Fonte numerada como foi enviada à IA. Livro e página vêm do banco (ADR 0013).</summary>
-public sealed record FonteDaResposta(int Numero, Guid LivroId, string Livro, int Pagina, string? PaginaImpressa, string Texto);
+/// <param name="LidaPorOcr">A página foi lida por OCR e pode ter erros (ADR 0018).</param>
+public sealed record FonteDaResposta(
+    int Numero, Guid LivroId, string Livro, int Pagina, string? PaginaImpressa, string Texto, bool LidaPorOcr);
 
 /// <summary>Último evento: os números das fontes que a IA citou, já conferidos.</summary>
 public sealed record FimDaResposta(int[] Citadas);
@@ -114,7 +116,7 @@ public static partial class ConsultaEndpoints
     {
         // As fontes saem antes da IA começar: o mestre já pode ler as páginas enquanto espera.
         var fontes = trechos
-            .Select((t, i) => new FonteDaResposta(i + 1, t.LivroId, t.Livro, t.Pagina, t.PaginaImpressa, t.Texto))
+            .Select((t, i) => new FonteDaResposta(i + 1, t.LivroId, t.Livro, t.Pagina, t.PaginaImpressa, t.Texto, t.LidaPorOcr))
             .ToArray();
         yield return new SseItem<object>(fontes, EventosDaConsulta.Fontes);
 

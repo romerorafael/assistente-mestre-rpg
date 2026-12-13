@@ -10,7 +10,7 @@ describe('Leitor', () => {
   let dados: { obter: ReturnType<typeof vi.fn>; pagina: ReturnType<typeof vi.fn> };
 
   function pagina(numero: number, mudancas: Partial<PaginaResposta> = {}): PaginaResposta {
-    return { numero, numeroImpresso: null, texto: `Texto da pagina ${numero}.`, temTexto: true, totalPaginas: 3, ...mudancas };
+    return { numero, numeroImpresso: null, texto: `Texto da pagina ${numero}.`, temTexto: true, totalPaginas: 3, lidaPorOcr: false, ...mudancas };
   }
 
   async function renderizar(paginaNaUrl?: string) {
@@ -68,6 +68,18 @@ describe('Leitor', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Esta página não tem texto extraído');
     expect(fixture.nativeElement.querySelector('.texto-da-pagina')).toBeNull();
+  });
+
+  it('avisa quando o texto da página veio do OCR', async () => {
+    const fixture = await renderizar();
+    expect(fixture.nativeElement.textContent).not.toContain('lido por OCR');
+
+    dados.pagina.mockResolvedValue(pagina(2, { lidaPorOcr: true }));
+    fixture.componentRef.setInput('pagina', '2');
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('O texto desta página foi lido por OCR');
+    expect(fixture.nativeElement.querySelector('.texto-da-pagina')).not.toBeNull();
   });
 
   it('"próxima" leva a página para a URL', async () => {

@@ -58,4 +58,36 @@ public sealed class LivroTests
         Assert.Equal(SituacaoLivro.Falhou, livro.Situacao);
         Assert.Equal(Livro.TamanhoMaximoErro, livro.Erro!.Length);
     }
+
+    [Fact]
+    public void LerDeNovoPorOcrSoComLivroConcluidoComPaginasSemTexto()
+    {
+        var semPaginasSemTexto = NovoLivro();
+        semPaginasSemTexto.Concluir(10, 0, Agora);
+        var comPaginasSemTexto = NovoLivro();
+        comPaginasSemTexto.Concluir(10, 3, 3, 0, "aviso", Agora);
+
+        Assert.False(NovoLivro().PodeLerPorOcr); // ainda pendente
+        Assert.False(semPaginasSemTexto.PodeLerPorOcr);
+        Assert.Throws<InvalidOperationException>(semPaginasSemTexto.LerDeNovoPorOcr);
+
+        comPaginasSemTexto.LerDeNovoPorOcr();
+
+        Assert.Equal(SituacaoLivro.Pendente, comPaginasSemTexto.Situacao);
+        Assert.Equal(0, comPaginasSemTexto.Tentativas);
+        Assert.Null(comPaginasSemTexto.PaginasParaOcr);
+        Assert.Null(comPaginasSemTexto.AvisoDoOcr);
+        Assert.False(comPaginasSemTexto.PodeLerPorOcr);
+    }
+
+    [Fact]
+    public void ConcluirGuardaOResultadoDoOcrComOAvisoLimitado()
+    {
+        var livro = NovoLivro();
+
+        livro.Concluir(10, 1, 4, 3, new string('a', 600), Agora);
+
+        Assert.Equal((4, 3), (livro.PaginasParaOcr, livro.PaginasLidasPorOcr));
+        Assert.Equal(Livro.TamanhoMaximoErro, livro.AvisoDoOcr!.Length);
+    }
 }

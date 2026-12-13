@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Programa auxiliar de OCR (ADR 0018). Só ele usa a API do Windows: a API do projeto
+    continua compilando para qualquer sistema e o chama como processo.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <!-- Permite compilar (não executar) no CI em Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>AssistenteMestre.Ocr.Windows</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+</Project>

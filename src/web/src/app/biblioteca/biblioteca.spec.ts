@@ -13,6 +13,7 @@ describe('Biblioteca', () => {
     listar: ReturnType<typeof vi.fn>;
     enviar: ReturnType<typeof vi.fn>;
     excluir: ReturnType<typeof vi.fn>;
+    lerPorOcr: ReturnType<typeof vi.fn>;
     campanhasQueUsam: ReturnType<typeof vi.fn>;
   };
 
@@ -22,6 +23,7 @@ describe('Biblioteca', () => {
       listar: depois ? vi.fn().mockResolvedValueOnce(livros).mockResolvedValue(depois) : vi.fn().mockResolvedValue(livros),
       enviar: vi.fn().mockResolvedValue(livroDeTeste({ situacao: 'Pendente' })),
       excluir: vi.fn().mockResolvedValue(undefined),
+      lerPorOcr: vi.fn().mockResolvedValue(livroDeTeste({ id: 'b', situacao: 'Pendente' })),
       campanhasQueUsam: vi.fn().mockResolvedValue([]),
     };
     TestBed.configureTestingModule({
@@ -131,6 +133,31 @@ describe('Biblioteca', () => {
 
     expect(dados.listar).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('10 páginas');
+  });
+
+  it('"Ler por OCR" só aparece quando cabe e devolve o livro à fila', async () => {
+    const fixture = await renderizar(
+      [
+        livroDeTeste({ id: 'a', titulo: 'Sem OCR' }),
+        livroDeTeste({ id: 'b', titulo: 'Antigo', paginasSemTexto: 2, podeLerPorOcr: true }),
+      ],
+      [livroDeTeste({ id: 'a' }), livroDeTeste({ id: 'b', situacao: 'Processando', paginasParaOcr: 2 })],
+    );
+    const botoesDeOcr = () =>
+      [...fixture.nativeElement.querySelectorAll('.livro')].filter((li: HTMLElement) =>
+        li.textContent?.includes('Ler por OCR'),
+      );
+    expect(botoesDeOcr().length).toBe(1);
+
+    const botao = [...fixture.nativeElement.querySelectorAll('.livro button')].find(
+      (b: HTMLButtonElement) => b.textContent?.trim() === 'Ler por OCR',
+    ) as HTMLButtonElement;
+    botao.click();
+    await fixture.whenStable();
+
+    expect(dados.lerPorOcr).toHaveBeenCalledWith('b');
+    await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Lendo por OCR: 0 de 2'));
+    expect(fixture.nativeElement.textContent).not.toContain('Ler por OCR');
   });
 
   it('exclui só depois da confirmação', async () => {

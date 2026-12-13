@@ -12,15 +12,36 @@ export interface DescricaoDaSituacao {
   consulta: { texto: string; tom: TomDoAviso } | null;
   /** Ainda vai mudar: a tela continua consultando a API. */
   emAndamento: boolean;
+  /**
+   * Mostrar "Ler por OCR": há páginas sem texto e o OCR nunca rodou (livro enviado antes
+   * dele) ou deixou um aviso (por exemplo, idioma sem pacote, que o mestre pode instalar).
+   */
+  oferecerOcr: boolean;
 }
 
 /** Traduz a situação do processamento em textos para o mestre. */
 export function descreverSituacao(livro: LivroResposta): DescricaoDaSituacao {
   switch (livro.situacao) {
     case 'Pendente':
-      return { rotulo: 'Na fila', tom: 'neutro', aviso: null, consulta: null, emAndamento: true };
+      return {
+        rotulo: 'Na fila',
+        tom: 'neutro',
+        aviso: null,
+        consulta: null,
+        emAndamento: true,
+        oferecerOcr: false,
+      };
     case 'Processando':
-      return { rotulo: 'Lendo o PDF…', tom: 'neutro', aviso: null, consulta: null, emAndamento: true };
+      return {
+        rotulo: livro.paginasParaOcr
+          ? `Lendo por OCR: ${livro.paginasLidasPorOcr ?? 0} de ${livro.paginasParaOcr} páginas…`
+          : 'Lendo o PDF…',
+        tom: 'neutro',
+        aviso: null,
+        consulta: null,
+        emAndamento: true,
+        oferecerOcr: false,
+      };
     case 'Falhou':
       return {
         rotulo: 'Falhou',
@@ -28,10 +49,16 @@ export function descreverSituacao(livro: LivroResposta): DescricaoDaSituacao {
         aviso: livro.erro ?? 'O PDF não pôde ser lido.',
         consulta: null,
         emAndamento: false,
+        oferecerOcr: false,
       };
     case 'Concluido': {
       const consulta = descreverConsulta(livro);
-      return { ...descreverConcluido(livro), consulta, emAndamento: consulta?.tom === 'neutro' };
+      return {
+        ...descreverConcluido(livro),
+        consulta,
+        emAndamento: consulta?.tom === 'neutro',
+        oferecerOcr: livro.podeLerPorOcr && (livro.paginasParaOcr == null || !!livro.avisoDoOcr),
+      };
     }
   }
 }
@@ -53,28 +80,39 @@ function descreverConsulta(livro: LivroResposta): DescricaoDaSituacao['consulta'
   };
 }
 
-function descreverConcluido(livro: LivroResposta): Pick<DescricaoDaSituacao, 'rotulo' | 'tom' | 'aviso'> {
+function descreverConcluido(
+  livro: LivroResposta,
+): Pick<DescricaoDaSituacao, 'rotulo' | 'tom' | 'aviso'> {
   const total = livro.totalPaginas ?? 0;
   const semTexto = livro.paginasSemTexto ?? 0;
+  const lidas = livro.paginasLidasPorOcr ?? 0;
   const rotulo = `${total} ${total === 1 ? 'página' : 'páginas'}`;
 
+  // O OCR erra (ADR 0018): o mestre precisa saber de onde veio o texto.
+  const partes: string[] = [];
+  if (lidas > 0) {
+    partes.push(
+      `${lidas} ${lidas === 1 ? 'página foi lida' : 'páginas foram lidas'} por OCR: o texto pode ter erros; ` +
+        'confira as citações delas no PDF.',
+    );
+  }
   if (livro.pareceEscaneado) {
-    return {
-      rotulo,
-      tom: 'atencao',
-      aviso:
-        `Parece escaneado: ${semTexto} de ${total} páginas não têm texto e ficam fora da consulta. ` +
-        'A leitura de páginas em imagem (OCR) ainda não está disponível.',
-    };
+    partes.push(
+      `Parece escaneado: ${semTexto} de ${total} páginas não têm texto e ficam fora da consulta.`,
+    );
+  } else if (semTexto > 0) {
+    partes.push(
+      `${semTexto} ${semTexto === 1 ? 'página sem texto fica' : 'páginas sem texto ficam'} fora da consulta.`,
+    );
   }
-  if (semTexto > 0) {
-    return {
-      rotulo,
-      tom: 'neutro',
-      aviso: `${semTexto} ${semTexto === 1 ? 'página sem texto fica' : 'páginas sem texto ficam'} fora da consulta.`,
-    };
+  if (livro.avisoDoOcr) {
+    partes.push(livro.avisoDoOcr);
+  } else if (livro.podeLerPorOcr && livro.paginasParaOcr == null) {
+    partes.push('Use "Ler por OCR" para tentar ler essas páginas.');
   }
-  return { rotulo, tom: 'neutro', aviso: null };
+
+  const tom: TomDoAviso = livro.pareceEscaneado || livro.avisoDoOcr ? 'atencao' : 'neutro';
+  return { rotulo, tom, aviso: partes.length > 0 ? partes.join(' ') : null };
 }
 
 /** "16,4 MB", "820 KB". */

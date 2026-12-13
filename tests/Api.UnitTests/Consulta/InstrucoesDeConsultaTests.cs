@@ -6,7 +6,7 @@ namespace AssistenteMestre.Api.UnitTests.Consulta;
 public sealed class InstrucoesDeConsultaTests
 {
     private static TrechoEncontrado Trecho(string texto, int pagina = 1) =>
-        new(Guid.NewGuid(), "Livro", pagina, null, 1, texto);
+        new(Guid.NewGuid(), "Livro", pagina, null, 1, texto, false);
 
     [Fact]
     public void NumeraOsTrechosNaOrdemDaBuscaEPoeAPerguntaNoFim()

@@ -107,10 +107,25 @@ public sealed partial class ProcessadorDeLivros(
         }
 
         IReadOnlyList<PaginaExtraida> paginas;
+        ResultadoDoOcr ocr;
+        bool passouPeloOcr;
         try
         {
-            await using var pdf = arquivos.AbrirLeitura(livro.ChaveDoArquivo);
-            paginas = ExtratorDePdf.Extrair(pdf, parada);
+            await using (var pdf = arquivos.AbrirLeitura(livro.ChaveDoArquivo))
+            {
+                paginas = ExtratorDePdf.Extrair(pdf, parada);
+            }
+
+            passouPeloOcr = paginas.Any(p => !p.TemTexto);
+
+            var leitura = escopo.ServiceProvider.GetRequiredService<LeituraPorOcr>();
+            ocr = await leitura.LerAsync(
+                () => arquivos.AbrirLeitura(livro.ChaveDoArquivo),
+                paginas,
+                livro.Idioma,
+                (feitas, total) => InformarProgressoAsync(livroId, feitas, total, parada),
+                parada);
+            paginas = ocr.Paginas;
         }
         catch (OperationCanceledException) when (parada.IsCancellationRequested)
         {
@@ -137,8 +152,15 @@ public sealed partial class ProcessadorDeLivros(
         await using var transacao = await db.Database.BeginTransactionAsync(parada);
         // Reprocessar o mesmo livro não duplica páginas.
         await db.Paginas.Where(p => p.LivroId == livroId).ExecuteDeleteAsync(parada);
-        db.Paginas.AddRange(paginas.Select(p => new PaginaDoLivro(livroId, p.Numero, p.Texto, p.TemTexto)));
-        livro.Concluir(paginas.Count, paginas.Count(p => !p.TemTexto), relogio.GetUtcNow());
+        db.Paginas.AddRange(paginas.Select(p => new PaginaDoLivro(livroId, p.Numero, p.Texto, p.TemTexto, p.LidaPorOcr)));
+        livro.Concluir(
+            paginas.Count,
+            paginas.Count(p => !p.TemTexto),
+            // Vazio: o OCR não rodou (nenhuma página sem texto). Zero: rodou e não leu nada.
+            passouPeloOcr ? ocr.Tentadas : null,
+            passouPeloOcr ? ocr.Lidas : null,
+            ocr.Aviso,
+            relogio.GetUtcNow());
         try
         {
             await db.SaveChangesAsync(parada);
@@ -156,6 +178,26 @@ public sealed partial class ProcessadorDeLivros(
 
         LogProcessado(livroId, paginas.Count);
         sinalDeIndexacao.Avisar();
+    }
+
+    /// <summary>
+    /// O OCR de um livro escaneado leva minutos: a tela mostra quantas páginas já foram.
+    /// Grava a cada 5 páginas, num comando à parte, para não pesar no banco.
+    /// </summary>
+    private async Task InformarProgressoAsync(Guid livroId, int feitas, int total, CancellationToken parada)
+    {
+        if (feitas != 1 && feitas % 5 != 0)
+        {
+            return;
+        }
+
+        await using var escopo = escopos.CreateAsyncScope();
+        var db = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Livros
+            .Where(l => l.Id == livroId)
+            .ExecuteUpdateAsync(l => l
+                .SetProperty(x => x.PaginasParaOcr, total)
+                .SetProperty(x => x.PaginasLidasPorOcr, feitas), parada);
     }
 
     private async Task<bool> LivroExisteAsync(Guid livroId)

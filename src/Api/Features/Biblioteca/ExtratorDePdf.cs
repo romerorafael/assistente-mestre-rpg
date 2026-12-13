@@ -1,18 +1,26 @@
 using System.Text;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
+using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Exceptions;
+using UglyToad.PdfPig.Tokens;
 
 namespace AssistenteMestre.Api.Features.Biblioteca;
 
-public sealed record PaginaExtraida(int Numero, string Texto, bool TemTexto);
+/// <param name="LidaPorOcr">O texto veio do OCR da imagem da página, e não do PDF (ADR 0018).</param>
+public sealed record PaginaExtraida(int Numero, string Texto, bool TemTexto, bool LidaPorOcr = false);
+
+/// <summary>Imagem de uma página para o OCR.</summary>
+/// <param name="Bytes">JPEG ou PNG; vazio quando a página não tem imagem grande ou o formato não é suportado.</param>
+/// <param name="TemImagemGrande">A página tem uma imagem que cobre boa parte dela, como num escaneado.</param>
+public sealed record ImagemDaPagina(int Numero, byte[]? Bytes, bool TemImagemGrande);
 
 /// <summary>Erro do arquivo, com mensagem que pode ser mostrada ao mestre.</summary>
 public sealed class PdfInvalidoException(string mensagem, Exception? causa = null) : Exception(mensagem, causa);
 
 /// <summary>
 /// Lê o texto de cada página com o PdfPig. Páginas sem texto (imagens, livro escaneado)
-/// são marcadas para ficar fora da consulta; o OCR fica para a fatia 8.
+/// são marcadas; a imagem delas pode ir para o OCR (<see cref="ImagensDasPaginas"/>).
 /// </summary>
 public static class ExtratorDePdf
 {
@@ -73,6 +81,71 @@ public static class ExtratorDePdf
             return paginas;
         }
     }
+
+    /// <summary>
+    /// Num escaneado, a página inteira é uma imagem. Abaixo desta fração da área da página,
+    /// a imagem é uma ilustração, e não o texto.
+    /// </summary>
+    public const double AreaMinimaDaImagem = 0.5;
+
+    /// <summary>
+    /// A maior imagem de cada página pedida, uma de cada vez: um livro escaneado inteiro
+    /// não cabe na memória de uma vez. JPEG vai como está no PDF (decisão 6 da fatia 8); os
+    /// outros formatos que o PdfPig decodifica vão como PNG. JBIG2 e CCITT, comuns em
+    /// escaneados em preto e branco, podem não ser decodificados e voltam sem bytes.
+    /// </summary>
+    public static IEnumerable<ImagemDaPagina> ImagensDasPaginas(
+        Stream pdf, IEnumerable<int> numeros, CancellationToken cancelamento = default)
+    {
+        using var documento = PdfDocument.Open(pdf, new ParsingOptions { UseLenientParsing = true });
+        foreach (var numero in numeros)
+        {
+            cancelamento.ThrowIfCancellationRequested();
+            yield return ImagemDe(documento.GetPage(numero), numero);
+        }
+    }
+
+    private static ImagemDaPagina ImagemDe(Page pagina, int numero)
+    {
+        IPdfImage? maior;
+        try
+        {
+            maior = pagina.GetImages().MaxBy(i => i.BoundingBox.Width * i.BoundingBox.Height);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new ImagemDaPagina(numero, null, TemImagemGrande: false);
+        }
+
+        var areaDaPagina = pagina.Width * pagina.Height;
+        if (maior is null || areaDaPagina <= 0 || maior.BoundingBox.Width * maior.BoundingBox.Height < areaDaPagina * AreaMinimaDaImagem)
+        {
+            return new ImagemDaPagina(numero, null, TemImagemGrande: false);
+        }
+
+        try
+        {
+            if (SoJpeg(maior))
+            {
+                return new ImagemDaPagina(numero, maior.RawBytes.ToArray(), TemImagemGrande: true);
+            }
+
+            return new ImagemDaPagina(numero, maior.TryGetPng(out var png) ? png : null, TemImagemGrande: true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new ImagemDaPagina(numero, null, TemImagemGrande: true);
+        }
+    }
+
+    /// <summary>Comprimida só com DCT: os bytes já são um arquivo JPEG.</summary>
+    private static bool SoJpeg(IPdfImage imagem) =>
+        imagem.ImageDictionary.Data.TryGetValue("Filter", out var filtro) && filtro switch
+        {
+            NameToken nome => nome.Data == "DCTDecode",
+            ArrayToken { Data.Count: 1 } lista => lista.Data[0] is NameToken { Data: "DCTDecode" },
+            _ => false,
+        };
 
     public static bool TemTexto(string texto) => texto.Count(char.IsLetter) >= LetrasMinimas;
 

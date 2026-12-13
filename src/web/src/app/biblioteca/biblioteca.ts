@@ -107,6 +107,11 @@ const ENVIO_VAZIO: DadosDoEnvio = { titulo: '', sistema: '', edicao: '', idioma:
               @if (livro.situacao === 'Concluido') {
                 <a class="botao" [routerLink]="['/livros', livro.id]">Ler</a>
               }
+              @if (situacao.oferecerOcr) {
+                <button type="button" class="secundario" (click)="lerPorOcr(livro)">
+                  Ler por OCR
+                </button>
+              }
               <button type="button" class="secundario" (click)="excluir(livro)">Excluir</button>
             </div>
           </li>
@@ -201,6 +206,17 @@ export class Biblioteca {
 
   protected conferirArquivo(): void {
     this.erroDoArquivo.set(validarArquivo(this.arquivo()));
+  }
+
+  protected async lerPorOcr(livro: LivroResposta): Promise<void> {
+    this.erroDaLista.set(null);
+    try {
+      const naFila = await this.dados.lerPorOcr(livro.id);
+      this.livros.update((livros) => livros.map((l) => (l.id === livro.id ? naFila : l)));
+      void this.carregar(); // volta a acompanhar o processamento
+    } catch (falha) {
+      this.erroDaLista.set(errosDoServidor(falha).geral);
+    }
   }
 
   protected async excluir(livro: LivroResposta): Promise<void> {

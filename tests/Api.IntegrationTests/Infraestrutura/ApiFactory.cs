@@ -1,7 +1,9 @@
 using System.Net;
+using AssistenteMestre.Api.Features.Biblioteca;
 using AssistenteMestre.Api.Features.Contas;
 using AssistenteMestre.Api.Infraestrutura;
 using AssistenteMestre.Api.Infraestrutura.Ia;
+using AssistenteMestre.Api.Testes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -33,6 +35,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public GeradorDeVetoresFalso Vetores { get; } = new();
 
     public ModeloDeLinguagemFalso Modelo { get; } = new();
+
+    /// <summary>OCR falso (ADR 0018): lê o comentário dos JPEGs de <see cref="EscaneadoDeTeste"/>.</summary>
+    public LeitorDeImagemFalso Ocr { get; } = new();
 
     /// <summary>Limite pequeno para testar o tamanho sem enviar 200 MB.</summary>
     public const long TamanhoMaximoBytes = 512 * 1024;
@@ -71,6 +76,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddSingleton<IGeradorDeVetores>(Vetores);
             services.RemoveAll<IModeloDeLinguagem>();
             services.AddSingleton<IModeloDeLinguagem>(Modelo);
+            services.RemoveAll<ILeitorDeImagem>();
+            services.AddSingleton<ILeitorDeImagem>(Ocr);
         });
     }
 

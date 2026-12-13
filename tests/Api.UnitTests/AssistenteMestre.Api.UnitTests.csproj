@@ -22,6 +22,7 @@
   <ItemGroup>
     <Compile Include="..\Comum\PdfDeTeste.cs" Link="Comum\PdfDeTeste.cs" />
     <Compile Include="..\Comum\FichaDeTeste.cs" Link="Comum\FichaDeTeste.cs" />
+    <Compile Include="..\Comum\EscaneadoDeTeste.cs" Link="Comum\EscaneadoDeTeste.cs" />
   </ItemGroup>
 
 </Project>

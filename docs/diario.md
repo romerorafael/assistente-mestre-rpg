@@ -843,3 +843,69 @@ Registro honesto (erros do Claude):
 - A tabulação nas tabelas, da decisão 1, foi proposta minha e desalinhava as colunas; trocada por espaços depois de ver a tela.
 
 Dados descartáveis criados: na conta `encerramento-teste@exemplo.com`, a ficha fictícia salva na personagem "Lia Ventania".
+
+### 3. Etapa 2: medição do OCR (13 de dezembro de 2026)
+
+O autor pediu para começar a etapa 2. Tudo foi medido no notebook, com os livros locais. Na pasta temporária do Claude ficaram os textos e as imagens; no contexto e neste diário, só números.
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| O Tesseract não está instalado; o OCR do Windows está, com pt-BR. Não há renderizador de PDF instalado, mas o Windows tem um (`Windows.Data.Pdf`) | Claude | Medir o Windows primeiro não exige download. |
+| Desenho: renderizar páginas dos livros digitais como imagem, passar pelo OCR e comparar com o texto do próprio PDF, que serve de gabarito. Métricas: palavras e números certos, precisão e ordem de leitura | Claude | Gabarito sem trabalho manual e com a tipografia real dos livros. |
+| O livro 3 (o livro básico, antes escaneado) tem em cada página uma imagem de cerca de 790 x 1.096 pixels e uma camada de texto feita por OCR. Ele é o escaneado real, mas sem gabarito; usado o indicador da fatia 0 (palavras de 4 letras ou mais que existem no vocabulário dos outros três livros) | Claude | O primeiro resultado do livro 3 (52% a 79%) comparava OCR com OCR. |
+
+Livros digitais (livros 1, 2 e 4; páginas 31, 91 e 141; gabarito: o texto do PDF):
+
+| Imagem | Palavras certas | Precisão | Números certos | Ordem | OCR por página |
+|---|---|---|---|---|---|
+| Renderizada com 850 px de largura (cerca de 100 dpi, como o escaneado) | 84% a 89% | 85% a 91% | 70% a 100% | 0,84 a 0,90 | 0,24 a 0,54 s |
+| Renderizada com 1.700 px (2x) | 94,6% a 99,8% | 98,7% a 99,7% | 98,8% a 100% (82 números numa página de tabela) | 0,97 a 0,995 | 0,23 a 0,55 s |
+
+Livro escaneado (livro 3; 9 páginas com texto entre a 21 e a 291; indicador de vocabulário, média):
+
+| Texto | Indicador | Palavras por página | OCR por página |
+|---|---|---|---|
+| Camada de OCR que veio no PDF | 0,74 | igual às de 2x | |
+| Windows, página renderizada 2x pelo renderizador de PDF | 0,71 | menos | 0,55 a 1,4 s |
+| Windows, imagem extraída, sem ampliar | 0,77 | cerca de 60% das outras | 0,26 a 0,90 s |
+| **Windows, imagem extraída e ampliada 2x (interpolação Fant)** | **0,84** (melhor que a camada nas 9 páginas) | iguais | 0,43 a 1,07 s |
+| Windows, imagem extraída e ampliada 3x | 0,82 | iguais | 0,67 a 1,7 s |
+
+Conclusões:
+
+- Ampliar a imagem extraída 2x com interpolação de qualidade é o melhor caminho, como na fatia 0 (página 141: 0,91 aqui, 0,92 lá). Ampliar pelo renderizador de PDF piora; 3x não ajuda.
+- Duas colunas saíram na ordem certa (ordem de 0,97 a 0,995 em 2x).
+- Um livro de 313 páginas leva cerca de 5 minutos, em segundo plano.
+- Limite: as páginas renderizadas dos livros digitais são mais limpas que um escaneado; o livro 3 é a única amostra real e não tem gabarito.
+
+Registro honesto (erros do Claude):
+
+- No script de medição, `$pagina` sobrescreveu o parâmetro `$Pagina`, porque o PowerShell não diferencia maiúsculas; corrigido.
+- A primeira medição do livro 3 usou a página renderizada e ampliada pelo renderizador de PDF e indicava o contrário da fatia 0; o método certo é o da decisão 6 (imagem extraída).
+
+### 4. Etapa 2: decisão e implementação do OCR (13 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Opções para usar o OCR do Windows com o CI em Linux: API compilada para Windows (o banco do CI não sobe em Windows), biblioteca só de Windows (não se referencia de um projeto comum) ou programa auxiliar chamado como processo | Claude | O auxiliar mantém a API e o CI como estão e isola uma falha do OCR. |
+| **Seguir com o Windows, sem medir o Tesseract** | Autor | |
+| [ADR 0018](adr/0018-ocr-do-windows-por-processo.md): OCR do Windows num processo auxiliar, atrás de uma interface, com a imagem extraída e ampliada 2x | Claude | Decisão 5 da fatia 8, com a medição acima. |
+| Programa auxiliar `src/Ocr.Windows` (Windows 10 ou mais novo): `--idioma <tag>` lê a imagem da entrada padrão, amplia 2x e escreve o texto; códigos de saída para uso errado (1), idioma sem pacote (2) e imagem inválida (3); pt-PT cai no pacote pt-BR. Fica fora da solução: a API o referencia só no Windows, sem usar o assembly, e o CI em Linux nem o vê | Claude | Assim `dotnet build` no Windows já deixa o OCR pronto, e o CI segue igual. |
+| `ILeitorDeImagem` com `OcrPorProcesso` (caminho em `Biblioteca:Ocr:Executavel`, relativo à API; sem caminho ou sem o arquivo, "indisponível"; 60 s por página; o log nunca leva texto). `LeituraPorOcr`: só páginas sem texto com uma imagem que cubra ao menos metade da página; JPEG vai como está no PDF, os outros formatos viram PNG; sem auxiliar ou sem o idioma, para na primeira página e avisa | Claude | Decisão 5. Ilustrações pequenas não passam pelo OCR. |
+| Livro guarda páginas para o OCR, páginas lidas (progresso durante o processamento) e o aviso; página guarda se foi lida por OCR. Migration `Ocr` | Claude | Decisão 6: a origem do texto precisa chegar até a citação. |
+| `POST /api/livros/{id}/ocr` ("Ler por OCR"): devolve o livro à fila (409 sem páginas sem texto ou em processamento, 404 de outro mestre) | Claude | Para livros enviados antes do OCR ou antes de instalar o pacote do idioma. Não estava no plano. |
+| A marca de OCR vai do trecho encontrado às fontes da consulta, da preparação e da conversa guardada (pela página atual, como o texto) | Claude | Decisão 6. |
+| Tela: progresso "Lendo por OCR: x de y páginas", aviso com quantas páginas vieram do OCR e o pedido de conferir no PDF, aviso do OCR, botão "Ler por OCR" quando o OCR nunca rodou ou deixou aviso; no leitor e em cada fonte lida por OCR, o aviso para conferir no PDF | Claude | Decisão 6. |
+| Testes: OCR falso que "lê" o comentário de JPEGs mínimos montados nos testes (nenhuma imagem versionada); 9 unitários da leitura e do extrator, 2 do livro, 4 do auxiliar (os 2 que chamam o auxiliar de verdade são pulados fora do Windows), 4 de integração e 8 do Angular. Mutações: sem parar no idioma sem pacote, sem a área mínima da imagem, oferecendo "Ler por OCR" sempre e relançando a escrita quebrada no auxiliar; um teste falhou em cada caso. Totais: 386 no .NET e 219 no Angular; `ng build` sem erros | Claude | |
+| De ponta a ponta com o auxiliar real, numa conta de teste local nova (`ocr-teste@exemplo.com`): PDF de 10 páginas montado no scratchpad com as imagens do livro escaneado, sem camada de texto; 9 páginas lidas em cerca de 8 s, pronto para consulta em 24 s; o texto gravado é idêntico, palavra por palavra, ao da medição a 2x (indicador médio de 0,84); a página que é só imagem ficou sem texto. Na tela, aviso da biblioteca e do leitor conferidos | Claude | O livro escaneado de verdade já tem camada de texto e não passaria pelo OCR; por isso, o PDF montado. |
+| Mesmo PDF como espanhol (sem pacote neste Windows): primeiro veio "O OCR falhou em 10 páginas" no lugar do aviso do idioma; corrigido, veio o aviso certo e o botão "Ler por OCR" | Claude | Ver o erro abaixo. |
+
+Registro honesto (erros do Claude):
+
+- O auxiliar confere o idioma antes de ler a imagem e sai na hora; a API tratava a escrita quebrada ("pipe finalizado") como erro e perdia o código de saída. Os testes com o OCR falso não pegavam isso; só o teste de ponta a ponta pegou. Corrigido (a escrita quebrada é ignorada e vale o código de saída), com um teste que usa o auxiliar de verdade.
+- "Ler por OCR" mantinha o aviso e a contagem anteriores até a primeira página nova, e a tela mostrava o aviso velho durante a leitura; agora o livro limpa os dois ao voltar para a fila.
+- A API aberta no navegador travou de novo a compilação dos testes; parei, testei e subi de novo.
+
+Ainda não conferido: a compilação no CI em Linux (o auxiliar fica fora por condição no projeto da API) e a marca de OCR numa consulta na tela, com o Ollama (coberta por teste de integração).
+
+Dados descartáveis criados: a conta local `ocr-teste@exemplo.com` com dois livros de teste (o PDF montado, em português e em espanhol). A sessão do navegador saiu da conta `encerramento-teste@exemplo.com` e entrou nesta.

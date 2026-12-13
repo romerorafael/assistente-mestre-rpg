@@ -56,6 +56,9 @@ import { separarCitacoes } from '../consulta/citacoes';
           </div>
           @if (fonte.texto !== null) {
             <blockquote class="trecho">{{ fonte.texto }}</blockquote>
+            @if (fonte.lidaPorOcr) {
+              <p class="aviso" data-tom="atencao">Página lida por OCR: o texto pode ter erros. Confira no PDF.</p>
+            }
           } @else {
             <p class="vazio">O livro foi excluído: ficaram o título e a página, sem o texto do trecho.</p>
           }

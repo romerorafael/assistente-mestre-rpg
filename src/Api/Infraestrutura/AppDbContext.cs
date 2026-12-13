@@ -68,6 +68,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             livro.Property(l => l.NomeArquivo).HasMaxLength(Livro.TamanhoMaximoNomeArquivo);
             livro.Property(l => l.Erro).HasMaxLength(Livro.TamanhoMaximoErro);
             livro.Property(l => l.ErroDaIndexacao).HasMaxLength(Livro.TamanhoMaximoErro);
+            livro.Property(l => l.AvisoDoOcr).HasMaxLength(Livro.TamanhoMaximoErro);
             livro.Property(l => l.ModeloDosVetores).HasMaxLength(Livro.TamanhoMaximoModelo);
             // Texto em vez de número: a consulta da fila fica legível, e reordenar o enum não corrompe dados.
             livro.Property(l => l.Situacao).HasConversion<string>().HasMaxLength(20);

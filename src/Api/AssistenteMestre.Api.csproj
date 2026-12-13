@@ -19,4 +19,15 @@
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
   </ItemGroup>
 
+  <!--
+    No Windows, compilar a API compila também o programa auxiliar de OCR (ADR 0018), que
+    ela chama como processo; não é uma referência de código. Em outros sistemas, sem OCR.
+  -->
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <ProjectReference Include="..\Ocr.Windows\AssistenteMestre.Ocr.Windows.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+
 </Project>

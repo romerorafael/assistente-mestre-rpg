@@ -55,6 +55,12 @@ import { BibliotecaDados, enderecoDoPdf } from '../biblioteca-dados';
           </a>
           para conferir a extração.
         </p>
+        @if (atual.lidaPorOcr) {
+          <p class="aviso" data-tom="atencao">
+            O texto desta página foi lido por OCR (a página é uma imagem) e pode ter erros, sobretudo
+            em números, tabelas e nomes. Confira no PDF antes de confiar numa regra.
+          </p>
+        }
         @if (!atual.temTexto) {
           <p class="aviso" data-tom="atencao">
             Esta página não tem texto extraído (provavelmente é uma imagem) e fica fora da consulta.
