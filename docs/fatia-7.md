@@ -1,6 +1,6 @@
 # Fatia 7: encerramento
 
-Situação: **implementada e testada entre 2026-12-12 e 2026-12-13**. As três etapas foram commitadas, sem push. O autor aprovou as nove decisões do plano. Falta a avaliação do autor com a campanha real (roteiro no fim). O passo a passo de quem fez o quê está em [diario.md](diario.md).
+Situação: **implementada e testada entre 2026-12-12 e 2026-12-13**. As três etapas foram commitadas e enviadas em 2026-12-13, com o CI aprovado. O autor aprovou as nove decisões do plano. Falta a avaliação do autor com a campanha real (roteiro no fim). O passo a passo de quem fez o quê está em [diario.md](diario.md).
 
 ## Entregue
 

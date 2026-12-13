@@ -789,3 +789,11 @@ Registro honesto (erros e limites do Claude):
 - A Preparação escreveu "Dos livros" sem trechos. O problema é anterior a esta etapa e ficou só anotado.
 
 Dados descartáveis criados: na conta `encerramento-teste@exemplo.com`, a sessão aberta de 18/12/2026 com uma rodada de Mesa, duas conversas de medição e o resumo de 11/12/2026 trocado por um texto fictício de 3.249 caracteres.
+
+### 5. Envio (13 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Fazer o push** | Autor | |
+| Conferência dos três commits da fatia 7 antes do envio (coautoria, e-mail, caminhos da máquina, senhas, nomes de livros): nada encontrado. Push para `main` (`be2040a..fddeb71`) | Claude | |
+| CI aprovado nos dois jobs: API (.NET) em 2 min 4 s e Web (Angular) em 26 s | Claude | |
