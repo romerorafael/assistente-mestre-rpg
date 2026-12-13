@@ -213,6 +213,16 @@ public sealed class ClienteApi(HttpClient http, CookieContainer cookies, Uri end
         return (await resposta.Content.ReadFromJsonAsync<PersonagemResposta>(Json))!;
     }
 
+    /// <summary>Envia o arquivo da ficha para leitura, como o formulário do Angular.</summary>
+    public async Task<HttpResponseMessage> LerFichaAsync(
+        Guid campanhaId, Guid personagemId, byte[] arquivo, string nomeArquivo = "ficha.docx")
+    {
+        using var formulario = new MultipartFormDataContent();
+        formulario.Add(new ByteArrayContent(arquivo), "arquivo", nomeArquivo);
+        return await Http.PostAsync(
+            new Uri($"/api/campanhas/{campanhaId}/personagens/{personagemId}/ficha/leitura", UriKind.Relative), formulario);
+    }
+
     public async Task<JogadorResposta[]?> ListarJogadoresAsync(Guid campanhaId)
     {
         using var resposta = await Http.GetAsync(new Uri($"/api/campanhas/{campanhaId}/jogadores", UriKind.Relative));

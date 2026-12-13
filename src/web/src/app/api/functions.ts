@@ -79,6 +79,8 @@ export type { ApiCampanhasCampanhaIdPersonagensPersonagemIdPut$Params as ApiCamp
 export { apiCampanhasCampanhaIdPersonagensPersonagemIdPut as apiCampanhasCampanhaIdPersonagensPersonagemIdPut } from './fn/jogadores-e-personagens/api-campanhas-campanha-id-personagens-personagem-id-put';
 export type { ApiCampanhasCampanhaIdPersonagensPersonagemIdDelete$Params as ApiCampanhasCampanhaIdPersonagensPersonagemIdDelete$Params } from './fn/jogadores-e-personagens/api-campanhas-campanha-id-personagens-personagem-id-delete';
 export { apiCampanhasCampanhaIdPersonagensPersonagemIdDelete as apiCampanhasCampanhaIdPersonagensPersonagemIdDelete } from './fn/jogadores-e-personagens/api-campanhas-campanha-id-personagens-personagem-id-delete';
+export type { ApiCampanhasCampanhaIdPersonagensPersonagemIdFichaLeituraPost$Params as ApiCampanhasCampanhaIdPersonagensPersonagemIdFichaLeituraPost$Params } from './fn/jogadores-e-personagens/api-campanhas-campanha-id-personagens-personagem-id-ficha-leitura-post';
+export { apiCampanhasCampanhaIdPersonagensPersonagemIdFichaLeituraPost as apiCampanhasCampanhaIdPersonagensPersonagemIdFichaLeituraPost } from './fn/jogadores-e-personagens/api-campanhas-campanha-id-personagens-personagem-id-ficha-leitura-post';
 export type { ApiRegrasDaCasaGet$Params as ApiRegrasDaCasaGet$Params } from './fn/regras-da-casa/api-regras-da-casa-get';
 export { apiRegrasDaCasaGet as apiRegrasDaCasaGet } from './fn/regras-da-casa/api-regras-da-casa-get';
 export type { ApiRegrasDaCasaPost$Params as ApiRegrasDaCasaPost$Params } from './fn/regras-da-casa/api-regras-da-casa-post';

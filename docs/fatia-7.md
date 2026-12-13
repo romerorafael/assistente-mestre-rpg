@@ -133,6 +133,6 @@ A medição acima usou só material fictício. Roteiro para o autor repetir na p
 - A avaliação do autor acima e as das fatias 5 e 6.
 - Se a avaliação confirmar os erros de sentido: reforçar na instrução que "ocorreu" exige que o elemento apareça no resumo, ou mostrar ao lado de cada proposta o trecho do resumo que a justifica.
 - Se o acréscimo repetido incomodar: mandar à IA os acréscimos aprovados nesta sessão, ou comparar o texto novo com o fim da descrição.
-- Fichas lidas e atualizadas pela IA (fatia 8).
+- Fichas lidas e atualizadas pela IA: fora da fatia 8 (decisão 8 da fatia 8), a decidir depois das avaliações.
 - Pendências anteriores que continuam abertas: personagens com mais que o nome no contexto, numeração das regras da casa como [R1] e a parte "Dos livros" sem trechos.
 - Dados descartáveis no banco local: a conta `encerramento-teste@exemplo.com`, com a campanha "Encerramento (teste)", duas sessões (11/12 encerrada e 18/12 aberta), duas conversas de medição e as propostas. Na conta `propostas-teste@exemplo.com`, os dados da etapa 1 descritos no diário.

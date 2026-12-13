@@ -4,9 +4,26 @@ import { FormField, FormRoot, form, maxLength, pattern, required } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { ErrosDoCampo, errosDaSubmissao } from '../../contas/erros-do-formulario';
 import { errosDoServidor } from '../../contas/mensagem-de-erro';
+import { FichaExtraida } from '../../api/models';
 import { JogadoresDados, LIMITES_DO_PERSONAGEM, TextoDoPersonagem, textoDo } from '../jogadores-dados';
 
 const TEXTO_VAZIO: TextoDoPersonagem = { jogadorId: '', nome: '', ficha: '', historia: '' };
+
+/** O que a tela diz depois de ler o arquivo: lembra que nada foi salvo ainda. */
+export function textoDoAvisoDaLeitura(lida: FichaExtraida): string {
+  const quantos = lida.camposDoFormulario;
+  const campos =
+    quantos > 0
+      ? `, com ${quantos} ${quantos === 1 ? 'campo preenchido' : 'campos preenchidos'} do formulário no fim`
+      : '';
+  const cortado = lida.cortado
+    ? ` O texto passou de ${LIMITES_DO_PERSONAGEM.ficha.toLocaleString('pt-BR')} caracteres e foi cortado no fim.`
+    : '';
+  return (
+    `Texto lido do ${lida.formato === 'Docx' ? 'DOCX' : 'PDF'}${campos}. ` +
+    `Revise a ficha abaixo e clique em Salvar: até lá, a ficha salva não muda.${cortado}`
+  );
+}
 
 /**
  * Página de um personagem: a ficha atual em texto livre e a história. Só a ficha atual é
@@ -41,6 +58,30 @@ const TEXTO_VAZIO: TextoDoPersonagem = { jogadorId: '', nome: '', ficha: '', his
               </select>
               <app-erros-do-campo [campo]="formulario.jogadorId" />
             </label>
+          </div>
+          <div class="leitura-da-ficha">
+            <label>
+              <span>
+                Ler a ficha de um arquivo
+                <span class="opcional">(DOCX ou PDF, até 5 MB; o arquivo não é guardado)</span>
+              </span>
+              <input
+                #seletorDaFicha
+                type="file"
+                accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                [disabled]="lendo()"
+                (change)="lerArquivo(seletorDaFicha)"
+              />
+            </label>
+            @if (lendo()) {
+              <p class="dica" role="status">Lendo o arquivo…</p>
+            }
+            @if (erroDaLeitura()) {
+              <p class="erro" role="alert">{{ erroDaLeitura() }}</p>
+            }
+            @if (avisoDaLeitura()) {
+              <p class="aviso" data-tom="atencao" role="status">{{ avisoDaLeitura() }}</p>
+            }
           </div>
           <label>
             <span>Ficha atual <span class="opcional">(texto livre; salvar substitui a anterior)</span></span>
@@ -91,6 +132,10 @@ export class Personagem {
   protected readonly erroAoSalvar = signal<string | null>(null);
   protected readonly salvo = signal(false);
 
+  protected readonly lendo = signal(false);
+  protected readonly erroDaLeitura = signal<string | null>(null);
+  protected readonly avisoDaLeitura = signal<string | null>(null);
+
   /** Ler value() de um resource em erro lança exceção. */
   private readonly atual = computed(() => (this.personagem.hasValue() ? this.personagem.value() : undefined));
 
@@ -132,6 +177,7 @@ export class Personagem {
               await this.dados.alterarPersonagem(this.campanhaId(), atual.id, formulario().value(), atual.versao),
             );
             this.salvo.set(true);
+            this.avisoDaLeitura.set(null);
             return undefined;
           } catch (falha) {
             const { erros, geral } = errosDaSubmissao(falha, {
@@ -147,6 +193,45 @@ export class Personagem {
       },
     },
   );
+
+  /**
+   * Põe o texto do arquivo no campo da ficha para o mestre revisar. Nada é salvo aqui:
+   * a ficha só muda pelo botão Salvar, com a versão lida (decisão 4 da fatia 8).
+   */
+  protected async lerArquivo(seletor: HTMLInputElement): Promise<void> {
+    const arquivo = seletor.files?.[0];
+    seletor.value = ''; // permite escolher o mesmo arquivo de novo
+    if (!arquivo) {
+      return;
+    }
+    this.erroDaLeitura.set(null);
+    this.avisoDaLeitura.set(null);
+    this.salvo.set(false);
+    if (arquivo.size === 0 || arquivo.size > LIMITES_DO_PERSONAGEM.arquivoDaFichaEmBytes) {
+      this.erroDaLeitura.set('O arquivo precisa ter entre 1 byte e 5 MB.');
+      return;
+    }
+
+    this.lendo.set(true);
+    try {
+      const lida = await this.dados.lerFicha(this.campanhaId(), this.id(), arquivo);
+      // Regra 10: um envio novo substitui a ficha, com aviso.
+      const atual = this.texto().ficha.trim();
+      const pergunta = 'Trocar o texto da ficha pelo do arquivo? Nada é salvo até você clicar em Salvar.';
+      if (atual && atual !== lida.texto && !confirm(pergunta)) {
+        return;
+      }
+      this.texto.update((texto) => ({ ...texto, ficha: lida.texto }));
+      this.avisoDaLeitura.set(textoDoAvisoDaLeitura(lida));
+    } catch (falha) {
+      const erros = errosDoServidor(falha);
+      this.erroDaLeitura.set(
+        erros.porCampo['arquivo']?.[0] ?? erros.geral ?? 'Não foi possível ler o arquivo.',
+      );
+    } finally {
+      this.lendo.set(false);
+    }
+  }
 
   protected async excluir(nome: string): Promise<void> {
     if (!confirm(`Excluir o personagem "${nome}"? A ficha será apagada.`)) {

@@ -1048,6 +1048,69 @@
         }
       }
     },
+    "/api/campanhas/{campanhaId}/personagens/{personagemId}/ficha/leitura": {
+      "post": {
+        "tags": [
+          "Jogadores e personagens"
+        ],
+        "summary": "Lê o texto de uma ficha em DOCX ou PDF para revisão. Não grava nada nem guarda o arquivo.",
+        "parameters": [
+          {
+            "name": "campanhaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "personagemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvioDeFicha"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaExtraida"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/regras-da-casa": {
       "get": {
         "tags": [
@@ -2991,6 +3054,24 @@
           }
         }
       },
+      "EnvioDeFicha": {
+        "required": [
+          "arquivo"
+        ],
+        "type": "object",
+        "properties": {
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            ]
+          }
+        }
+      },
       "EnvioDeLivro": {
         "required": [
           "arquivo",
@@ -3065,6 +3146,30 @@
           }
         }
       },
+      "FichaExtraida": {
+        "required": [
+          "texto",
+          "formato",
+          "cortado",
+          "camposDoFormulario"
+        ],
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string"
+          },
+          "formato": {
+            "$ref": "#/components/schemas/FormatoDaFicha"
+          },
+          "cortado": {
+            "type": "boolean"
+          },
+          "camposDoFormulario": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "FonteGuardada": {
         "required": [
           "numero",
@@ -3111,6 +3216,12 @@
             "type": "boolean"
           }
         }
+      },
+      "FormatoDaFicha": {
+        "enum": [
+          "Docx",
+          "Pdf"
+        ]
       },
       "HttpValidationProblemDetails": {
         "type": "object",

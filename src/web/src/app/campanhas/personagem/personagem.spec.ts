@@ -3,10 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { PersonagemResposta } from '../../api/models';
 import { JogadoresDados } from '../jogadores-dados';
-import { Personagem } from './personagem';
+import { Personagem, textoDoAvisoDaLeitura } from './personagem';
 
 describe('Personagem', () => {
-  let dados: Record<'obterPersonagem' | 'listar' | 'alterarPersonagem' | 'excluirPersonagem', ReturnType<typeof vi.fn>>;
+  let dados: Record<
+    'obterPersonagem' | 'listar' | 'alterarPersonagem' | 'excluirPersonagem' | 'lerFicha',
+    ReturnType<typeof vi.fn>
+  >;
 
   const personagem = (mudancas: Partial<PersonagemResposta> = {}): PersonagemResposta => ({
     id: 'p1',
@@ -30,6 +33,7 @@ describe('Personagem', () => {
       ]),
       alterarPersonagem: vi.fn(),
       excluirPersonagem: vi.fn().mockResolvedValue(undefined),
+      lerFicha: vi.fn(),
     };
     TestBed.configureTestingModule({
       imports: [Personagem],
@@ -112,5 +116,90 @@ describe('Personagem', () => {
     const tela = (await renderizar(new HttpErrorResponse({ status: 404 }))).nativeElement as HTMLElement;
 
     expect(tela.querySelector('[role="alert"]')!.textContent).toContain('Personagem não encontrado.');
+  });
+
+  /** Simula a escolha de um arquivo no seletor da ficha. */
+  async function escolherArquivo(fixture: Awaited<ReturnType<typeof renderizar>>, arquivo: File) {
+    const seletor = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="file"]')!;
+    Object.defineProperty(seletor, 'files', { value: [arquivo], configurable: true });
+    seletor.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  }
+
+  const docx = (bytes = 10) =>
+    new File([new Uint8Array(bytes)], 'ficha.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+
+  it('lê o arquivo para o campo da ficha, com confirmação e sem salvar', async () => {
+    const fixture = await renderizar();
+    const tela = fixture.nativeElement as HTMLElement;
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dados.lerFicha.mockResolvedValue({ texto: 'Vigor\t3', formato: 'Docx', cortado: false, camposDoFormulario: 0 });
+
+    await escolherArquivo(fixture, docx());
+
+    expect(dados.lerFicha).toHaveBeenCalledWith('c1', 'p1', expect.any(File));
+    expect(confirmar).toHaveBeenCalled(); // já havia ficha: o envio novo a substitui, com aviso
+    expect(tela.querySelector<HTMLTextAreaElement>('textarea.ficha')!.value).toBe('Vigor\t3');
+    expect(tela.querySelector('.aviso')!.textContent).toContain('clique em Salvar');
+    expect(dados.alterarPersonagem).not.toHaveBeenCalled();
+    confirmar.mockRestore();
+  });
+
+  it('recusar a troca mantém a ficha digitada', async () => {
+    const fixture = await renderizar();
+    const tela = fixture.nativeElement as HTMLElement;
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    dados.lerFicha.mockResolvedValue({ texto: 'Outra ficha', formato: 'Pdf', cortado: false, camposDoFormulario: 0 });
+
+    await escolherArquivo(fixture, docx());
+
+    expect(tela.querySelector<HTMLTextAreaElement>('textarea.ficha')!.value).toBe('Forca    3\nVontade  5');
+    expect(tela.querySelector('.aviso')).toBeNull();
+    confirmar.mockRestore();
+  });
+
+  it('sem ficha, lê sem perguntar', async () => {
+    const fixture = await renderizar(personagem({ ficha: null }));
+    const confirmar = vi.spyOn(window, 'confirm');
+    dados.lerFicha.mockResolvedValue({ texto: 'Ficha nova', formato: 'Pdf', cortado: false, camposDoFormulario: 0 });
+
+    await escolherArquivo(fixture, docx());
+
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLTextAreaElement>('textarea.ficha')!.value,
+    ).toBe('Ficha nova');
+    confirmar.mockRestore();
+  });
+
+  it('mostra o erro do arquivo vindo da API', async () => {
+    const fixture = await renderizar();
+    dados.lerFicha.mockRejectedValue(
+      new HttpErrorResponse({ status: 400, error: { errors: { Arquivo: ['O arquivo não é DOCX nem PDF.'] } } }),
+    );
+
+    await escolherArquivo(fixture, docx());
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')!.textContent).toContain(
+      'não é DOCX nem PDF',
+    );
+  });
+
+  it('arquivo acima de 5 MB nem vai para a API', async () => {
+    const fixture = await renderizar();
+
+    await escolherArquivo(fixture, docx(5 * 1024 * 1024 + 1));
+
+    expect(dados.lerFicha).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')!.textContent).toContain('5 MB');
+  });
+
+  it('o aviso conta os campos do formulário e o corte', () => {
+    const aviso = textoDoAvisoDaLeitura({ texto: 'x', formato: 'Pdf', cortado: true, camposDoFormulario: 1 });
+
+    expect(aviso).toContain('Texto lido do PDF, com 1 campo preenchido do formulário no fim.');
+    expect(aviso).toContain('passou de 50.000 caracteres');
   });
 });

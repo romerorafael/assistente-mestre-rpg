@@ -797,3 +797,49 @@ Dados descartáveis criados: na conta `encerramento-teste@exemplo.com`, a sessã
 | **Fazer o push** | Autor | |
 | Conferência dos três commits da fatia 7 antes do envio (coautoria, e-mail, caminhos da máquina, senhas, nomes de livros): nada encontrado. Push para `main` (`be2040a..fddeb71`) | Claude | |
 | CI aprovado nos dois jobs: API (.NET) em 2 min 4 s e Web (Angular) em 26 s | Claude | |
+
+---
+
+## Fatia 8: arquivos difíceis (13 de dezembro de 2026)
+
+### 1. Plano e decisões
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Começar a fatia 8** | Autor | As avaliações das fatias 5, 6 e 7 com o material real continuam pendentes. |
+| Plano em três etapas: ficha do personagem por arquivo DOCX ou PDF (sem IA); OCR de livros escaneados; medição, avaliação e documentação | Claude | A ficha vem primeiro porque é simples e sem dependência nativa; o OCR é a parte arriscada. |
+| Divergência com o `domain.md` apontada: ele lista "arquivo original" no personagem. Proposta: não guardar o arquivo | Claude | Privacidade e mínimo de dados de jogadores; as propostas alteram a ficha no sistema, nunca o arquivo. |
+| Nove decisões propostas, com recomendação do Claude | Claude | |
+| **Seguir as nove** | Autor | As nove estão resumidas abaixo. |
+| 1. DOCX pelo Open XML SDK da Microsoft e PDF pelo PdfPig; tabelas viram linhas com colunas separadas por tabulação; `.doc` antigo não é aceito | Claude | Ler o XML do zip à mão daria menos uma dependência, mas tabelas e campos de formulário viram armadilha. |
+| 2. Arquivo de até 5 MB, assinatura conferida (`PK` e `%PDF-`) e texto extraído cortado no teto da ficha (50 mil caracteres) | Claude | Um DOCX é um zip: pequeno no envio, enorme aberto. |
+| 3. O arquivo original não é guardado: a extração é em memória e só o texto revisado fica no banco. `domain.md` atualizado | Claude | Ver a divergência acima. |
+| 4. O envio não grava nada: devolve o texto para a revisão, e a ficha só é gravada quando o mestre salva, pela rota que já existe, com a versão | Claude | A regra 10 ("só vale depois da revisão") fica garantida pela API, sem estado pendente no banco. |
+| 5. Ferramenta de OCR decidida por medição (OCR do Windows ou Tesseract), atrás de uma interface, com uma falsa nos testes; ADR 0018 com o resultado | Claude | O Windows ganhou na fatia 0 e a ADR 0011 já prende a execução ao notebook, mas complica o CI em Linux e depende do pacote de cada idioma. |
+| 6. OCR só em páginas com uma imagem grande, extraída pelo PdfPig e ampliada 2x; as demais continuam sem texto, com aviso | Claude | Desenhar qualquer página exigiria o PDFium, com binário nativo. A ampliação 2x foi o ganho medido na fatia 0. |
+| 7. A página guarda a origem do texto (PDF ou OCR); a citação de página lida por OCR avisa para conferir; livros já enviados ganham "Ler por OCR" em vez de reprocessamento automático | Claude | A ADR 0013 já registra que o OCR erra. |
+| 8. Fora: a IA continua sem ler e sem propor mudanças nas fichas; decidir depois das avaliações das fatias 5 a 7, com ADR própria | Claude | Pede tela de diferenças e orçamento de contexto, e o risco 5 do discovery diz que aprovação errada de ficha não se desfaz. |
+| 9. Fora: foto de ficha continua em "Depois"; ficha em PDF escaneado só depois da etapa 2 | Claude | |
+| Riscos registrados: não há mais livro escaneado para testar (proposta: gerar um PDF só de imagens a partir de texto de licença aberta); OCR em outros idiomas depende de pacote instalado; avaliações pendentes se acumulam | Claude | |
+
+### 2. Etapa 1: ficha do personagem por arquivo (13 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| Pacote `DocumentFormat.OpenXml` 3.5.1 (sem vulnerabilidades conhecidas) | Claude | Decisão 1. |
+| `ExtratorDeFicha`: identifica o formato pela assinatura (`%PDF-`, `PK`); o formato composto da Microsoft (`.doc` antigo ou DOCX com senha) tem mensagem própria; texto limpo, linhas vazias repetidas juntadas, recusa sem texto legível e corte no teto da ficha, com aviso | Claude | Decisões 1 e 2. |
+| DOCX: parágrafos, tabulações, quebras, caixas de texto e controles de conteúdo; `MaxCharactersInPart` de 20 milhões barra o zip que cresce ao ser aberto | Claude | Um DOCX de poucos KB pode ter centenas de MB de XML. |
+| PDF: até 30 páginas (mais que isso é livro, que vai para a biblioteca) e, nos PDFs de formulário, os campos preenchidos ao fim ("Campos preenchidos:"), na ordem da página, com a dica do campo no lugar do nome interno | Claude | Fichas em PDF costumam ser formulários: o que o jogador digita fica nos campos, fora do texto da página, e se perderia. Não estava no plano. |
+| Tabelas viram colunas alinhadas com espaços, e não com tabulação como dizia a decisão 1; células com mais de 30 caracteres não empurram a tabela | Claude | No navegador, com tabulação, "Vigor" e "Presença" caíram em colunas diferentes. A ficha usa fonte monoespaçada. |
+| `POST .../personagens/{id}/ficha/leitura` (multipart, até 5 MB): confere campanha e personagem do mestre (404), lê em memória e devolve o texto, o formato, se foi cortado e quantos campos de formulário vieram. Não grava nada | Claude | Decisões 3 e 4: o arquivo não vai para o disco, e a ficha só muda pela rota de alteração, com a versão. |
+| Página do personagem: "Ler a ficha de um arquivo" põe o texto no campo da ficha, pede confirmação se já houver ficha e avisa que nada foi salvo; arquivo acima de 5 MB nem vai para a API | Claude | Regra 10: o texto só vale depois da revisão, e o envio novo substitui a ficha com aviso. |
+| 14 testes unitários, 7 de integração e 6 do Angular. Teste de mutação: sem o teto de caracteres do DOCX e sem o filtro do personagem pela campanha, um teste falhou em cada caso. Totais: 154 unitários e 214 de integração no .NET, 211 no Angular; `ng build` sem erros | Claude | |
+| Navegador, na conta `encerramento-teste@exemplo.com`: DOCX fictício com acentos e tabela lido, salvo e conferido depois de recarregar; texto puro com nome `.docx` recusado com a mensagem; recusar a troca mantém a ficha; PDF de formulário com 2 campos; `<script>` de um campo aparece como texto; celular sem rolagem lateral; no console, só o 400 esperado | Claude | |
+
+Registro honesto (erros do Claude):
+
+- Rodei o `prettier --write` nos arquivos do Angular e ele reformatou linhas que eu não tinha mexido (o projeto não segue o prettier à risca); desfiz e reapliquei só as minhas mudanças.
+- A API aberta no navegador travou a compilação dos testes (arquivo em uso); parei a API, rodei os testes e subi de novo.
+- A tabulação nas tabelas, da decisão 1, foi proposta minha e desalinhava as colunas; trocada por espaços depois de ver a tela.
+
+Dados descartáveis criados: na conta `encerramento-teste@exemplo.com`, a ficha fictícia salva na personagem "Lia Ventania".

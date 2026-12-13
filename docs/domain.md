@@ -10,7 +10,7 @@
 | Regra da casa | texto | vale para a biblioteca ou só uma campanha |
 | Campanha | nome, sistema/edição, ambientação, história troncal, anotações do mestre | usa livros; tem jogadores, personagens, elementos, sessões e conversas |
 | Jogador | nome ou apelido | tem personagens |
-| Personagem | campos básicos, ficha atual em texto, arquivo original, história | pertence a um jogador e a uma campanha |
+| Personagem | campos básicos, ficha atual em texto, história (o arquivo enviado só serve para extrair o texto e não é guardado) | pertence a um jogador e a uma campanha |
 | Elemento da história | tipo (NPC, criatura, local, facção, trama etc.), descrição, situação (planejado ou ocorrido) | pertence a uma campanha |
 | Sessão | data, preparação, presentes, resumo, situação | pertence a uma campanha |
 | Conversa | modo (Preparação ou Mesa), mensagens, fontes citadas | pertence a uma campanha |

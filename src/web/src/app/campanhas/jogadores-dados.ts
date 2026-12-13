@@ -6,12 +6,13 @@ import {
   apiCampanhasCampanhaIdJogadoresJogadorIdPut,
   apiCampanhasCampanhaIdJogadoresPost,
   apiCampanhasCampanhaIdPersonagensPersonagemIdDelete,
+  apiCampanhasCampanhaIdPersonagensPersonagemIdFichaLeituraPost,
   apiCampanhasCampanhaIdPersonagensPersonagemIdGet,
   apiCampanhasCampanhaIdPersonagensPersonagemIdPut,
   apiCampanhasCampanhaIdPersonagensPost,
   apiCsrfGet,
 } from '../api/functions';
-import { JogadorResposta, PersonagemResposta } from '../api/models';
+import { FichaExtraida, JogadorResposta, PersonagemResposta } from '../api/models';
 
 /** Texto do personagem como o formulário edita: vazio em vez de null. */
 export interface TextoDoPersonagem {
@@ -21,8 +22,14 @@ export interface TextoDoPersonagem {
   historia: string;
 }
 
-/** Mesmos limites da API (Jogador e Personagem). */
-export const LIMITES_DO_PERSONAGEM = { nomeDoJogador: 100, nome: 200, ficha: 50_000, historia: 20_000 } as const;
+/** Mesmos limites da API (Jogador, Personagem e ExtratorDeFicha). */
+export const LIMITES_DO_PERSONAGEM = {
+  nomeDoJogador: 100,
+  nome: 200,
+  ficha: 50_000,
+  historia: 20_000,
+  arquivoDaFichaEmBytes: 5 * 1024 * 1024,
+} as const;
 
 export function textoDo(personagem: PersonagemResposta): TextoDoPersonagem {
   return {
@@ -87,6 +94,19 @@ export class JogadoresDados {
         historia: texto.historia || null,
         versao,
       },
+    });
+  }
+
+  /**
+   * Só lê: a API devolve o texto do DOCX ou PDF para revisão e não grava nada nem guarda o
+   * arquivo. A ficha muda quando o mestre salva (regra 10 do domínio).
+   */
+  async lerFicha(campanhaId: string, personagemId: string, arquivo: File): Promise<FichaExtraida> {
+    await this.api.invoke(apiCsrfGet);
+    return this.api.invoke(apiCampanhasCampanhaIdPersonagensPersonagemIdFichaLeituraPost, {
+      campanhaId,
+      personagemId,
+      body: { arquivo },
     });
   }
 
