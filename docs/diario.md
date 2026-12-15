@@ -946,3 +946,8 @@ Dados descartáveis criados: a conta local `ocr-teste@exemplo.com` com dois livr
 | `git filter-branch` aplicou as trocas aos Markdown de todos os commits, com `core.autocrlf` desligado e um branch local de backup. Conferido: nenhum termo em nenhum commit, só Markdown alterado, autores, datas e mensagens idênticos | Claude | Editar só a versão atual deixaria o texto no histórico. Todos os hashes mudaram, então os citados neste diário (por exemplo, nos envios) são os antigos. |
 | Opções de envio: repositório novo, sem commits antigos nem registro de force push, ou force push no atual. Commits substituídos continuam acessíveis por hash no GitHub, e a página de atividade de um repositório público pode expor os force pushes | Claude | Recomendado o repositório novo. |
 | **Force push no repositório atual**, aceitando o risco dos commits antigos | Autor | Apagá-los de vez exige pedir ao suporte do GitHub. |
+| Envio com `--force-with-lease` preso ao hash que estava no GitHub; repositório tornado público; CI aprovado nos dois jobs. Sem login, os commits antigos ainda abrem pela API pública do GitHub por hash | Claude | O risco aceito, confirmado na prática. |
+| **Apagar o branch de backup e o `refs/original`; depois, limpar o reflog** | Autor | |
+| Branch e referências apagados; `reflog expire` e `gc --prune=now`: os commits antigos não existem mais no notebook | Claude | Só o suporte do GitHub consegue apagá-los de lá. |
+| **Atualizar a situação no CLAUDE.md** | Autor | |
+| Parágrafo de 14 de dezembro na Situação: roteiro único de avaliação, backup adiado, README, repositório público e o aviso sobre os hashes antigos no diário | Claude | |
