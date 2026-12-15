@@ -922,3 +922,15 @@ Dados descartáveis criados: a conta local `ocr-teste@exemplo.com` com dois livr
 | Das 6 páginas a mais sem texto, 5 tinham de 1 a 44 palavras na camada antiga; uma tinha 154, e o OCR devolveu 11 letras. Causa não investigada | Claude | Ver a imagem traria o livro ao contexto. |
 | Livro de teste e cópia do gabarito apagados depois da medição | Claude | Não deixar texto do livro duplicado no banco nem na pasta temporária. |
 | [fatia-8.md](fatia-8.md) com o entregue, os testes, a medição, os riscos e o roteiro de avaliação do autor | Claude | |
+
+---
+
+## Avaliação do autor com o material real (14 de dezembro de 2026)
+
+| Passo | Quem | Pensamento |
+|---|---|---|
+| **Pergunta: em que ponto podemos melhorar o projeto** | Autor | |
+| Revisão do projeto: avaliações das fatias 5 a 8 pendentes, backup sem implementação, README parado na fatia 3, sem demonstração nem vídeo, endpoints grandes, sem teste de ponta a ponta no navegador, sem medida repetível das respostas da IA. Recomendação: avaliar antes de construir mais | Claude | Quatro fatias seguidas sem uso real; o risco 1 do discovery (modelo fraco para cocriar) continua aberto. |
+| **Começar pelas avaliações pendentes** | Autor | |
+| [avaliacao.md](avaliacao.md): os quatro roteiros juntados num ciclo da campanha real (encerrar a última sessão, preparar a próxima, Mesa, arquivos e consulta), com uma tabela de anotação e o que cada resultado decide | Claude | Os roteiros se sobrepunham: o da fatia 7 já pedia preparação e Mesa depois do encerramento. Um ciclo só dá menos trabalho e testa a continuidade entre as etapas. |
+| A tabela preenchida fica em `docs/avaliacao-local.md`, fora do Git | Claude | Pode ter detalhes da campanha real. |

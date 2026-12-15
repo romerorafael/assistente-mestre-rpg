@@ -4,6 +4,7 @@
 /livros/
 /dados/
 /backups/
+/docs/avaliacao-local.md
 
 # Segredos e configuração local
 .env
