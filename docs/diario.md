@@ -934,3 +934,8 @@ Dados descartáveis criados: a conta local `ocr-teste@exemplo.com` com dois livr
 | **Começar pelas avaliações pendentes** | Autor | |
 | [avaliacao.md](avaliacao.md): os quatro roteiros juntados num ciclo da campanha real (encerrar a última sessão, preparar a próxima, Mesa, arquivos e consulta), com uma tabela de anotação e o que cada resultado decide | Claude | Os roteiros se sobrepunham: o da fatia 7 já pedia preparação e Mesa depois do encerramento. Um ciclo só dá menos trabalho e testa a continuidade entre as etapas. |
 | A tabela preenchida fica em `docs/avaliacao-local.md`, fora do Git | Claude | Pode ter detalhes da campanha real. |
+| **Fazer o backup** | Autor | |
+| Levantamento: as ADRs 0009 e 0011 exigem cópia para fora do notebook do banco e da pasta dos PDFs, e nada estava implementado. Proposta de perguntas sobre destino, forma (script PowerShell ou comando na API) e frequência | Claude | O `pg_dump` dentro do contêiner dispensa a senha do `.env`. |
+| **Pular o backup por enquanto** | Autor | O requisito do discovery continua aberto, e uma falha no notebook ainda leva a campanha. |
+| **Atualizar o README, dizendo que há melhorias de usabilidade e de uso da IA a fazer** | Autor | |
+| README: o que o sistema faz, situação (fatias 0 a 8, busca 9 de 10 e MRR 0,85, avaliação pendente, backup manual), links para todas as fatias e para o roteiro de avaliação, requisito do Windows e do pacote de idioma para o OCR, e a seção "Melhorias planejadas" com as listas de usabilidade e de IA | Claude | As listas saem só das pendências e dos riscos registrados nas fatias 3 a 8; a avaliação do autor deve confirmar ou reordenar. O README estava parado na fatia 3. |
